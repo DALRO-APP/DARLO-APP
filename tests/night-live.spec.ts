@@ -46,7 +46,7 @@ test("NIGHT 실추천 → 상세 복원 → 모의 완주 → 기록 저장", as
   for (const course of body.courses) {
     expect(course.purpose).toBe("NIGHT");
     expect(course.is_mock).toBe(false);
-    expect(course.algorithm_version).toBe("night-lamp20-slope-stop-a3-v3");
+    expect(course.algorithm_version).toBe("night-lamp20-slope-stop-a3-v4");
     expect(course.summary.elevation_gain_m).toBeNull();
     expect(course.summary.light_proximity_ratio).toBeGreaterThanOrEqual(0);
     expect(course.summary.light_proximity_ratio).toBeLessThanOrEqual(1);
@@ -61,10 +61,15 @@ test("NIGHT 실추천 → 상세 복원 → 모의 완주 → 기록 저장", as
   await expect(
     page.getByText("오늘의 NIGHT 코스", { exact: true }),
   ).toBeVisible();
-  expect(body.courses[0].streetlight_positions.length).toBeGreaterThan(0);
+  // 고정 용산구 seed의 남산 5km 예시는 서울시 가로등만 쓰면 52곳이다.
+  expect(body.courses[0].streetlight_positions.length).toBeGreaterThan(52);
   await expect(
-    page.getByTestId("night-streetlights").locator("circle"),
-  ).toHaveCount(body.courses[0].streetlight_positions.length * 2);
+    page.getByText("가로등·보안등 근접 구간", { exact: true }),
+  ).toBeVisible();
+  const lighting = page.getByTestId("night-lighting-path");
+  await expect(lighting).toBeVisible();
+  await expect(lighting).toHaveAttribute("d", /^M.+L/);
+  await expect(page.getByTestId("night-streetlights")).toHaveCount(0);
   await expect(
     page.getByText("가로등 근접 조건을 어느 정도 만족해요.", { exact: true }),
   ).toHaveCount(0);
@@ -89,9 +94,7 @@ test("NIGHT 실추천 → 상세 복원 → 모의 완주 → 기록 저장", as
   await expect(page).toHaveURL(/night-loop-/);
   await page.reload();
   await expect(page.getByText("러닝 준비", { exact: true })).toBeVisible();
-  await expect(
-    page.getByTestId("night-streetlights").locator("circle"),
-  ).toHaveCount(body.courses[0].streetlight_positions.length * 2);
+  await expect(lighting).toBeVisible();
   await page.screenshot({
     path: `${assets}/${test.info().project.name}-detail.png`,
     fullPage: true,

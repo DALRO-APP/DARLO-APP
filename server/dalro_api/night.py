@@ -1,4 +1,4 @@
-"""가로등 위치 근접 선호 시제품. 조도·점등·안전 판정이 아니다.
+"""등록 가로등·보안등 위치 근접 선호 시제품. 조도·점등·안전 판정이 아니다.
 
 팀 NIGHT 가중치가 없어 70/20/10을 시연 가정으로 둔다. 20m도 공간분석
 거리 가정이며 가로등의 실제 광도달 거리나 법정 기준을 뜻하지 않는다.
@@ -8,7 +8,7 @@ import shapely
 
 from .geo import to_lonlat
 
-ALGORITHM_VERSION = "night-lamp20-slope-stop-a3-v3"
+ALGORITHM_VERSION = "night-lamp20-slope-stop-a3-v4"
 PROXIMITY_M = 20.0
 LIGHT_WEIGHT, SLOPE_WEIGHT, STOP_WEIGHT = 0.7, 0.2, 0.1
 

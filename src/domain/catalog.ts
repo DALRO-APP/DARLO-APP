@@ -34,7 +34,7 @@ export const PURPOSES: Record<
   NIGHT: {
     label: "야간 러닝",
     short: "NIGHT",
-    description: "등록 가로등 주변 길을 선호해요",
+    description: "가로등·보안등 주변 길을 선호해요",
     icon: "shield-checkmark-outline",
     color: "#B7ADFF",
   },

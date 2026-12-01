@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   fitTerrain,
+  nightLightingPath,
   terrain,
   terrainPoint,
   transformTerrain,
@@ -59,6 +60,24 @@ describe("공간정보 지도 좌표와 카메라", () => {
     const moved = transformTerrain(frame, 1, [0.3, 0.7], [0.5, 0.5]);
     expect(at(moved, [0.5, 0.5])[0]).toBeCloseTo(at(frame, [0.3, 0.7])[0]!);
     expect(at(moved, [0.5, 0.5])[1]).toBeCloseTo(at(frame, [0.3, 0.7])[1]!);
+  });
+  it("조명 근접 범위가 겹치면 경로 꼭짓점 너머로 연결하고 빈 구간은 건너뛴다", () => {
+    const point = (east: number, north = 0): Position => [
+      126.99 + east / 88200,
+      37.53 + north / 111300,
+    ];
+    const route = [point(0), point(40), point(200)];
+    const path = nightLightingPath(route, [
+      point(25),
+      point(55),
+      point(145),
+      point(100, 24),
+    ]);
+    expect(path.match(/M/g)).toHaveLength(2);
+    expect(path.match(/L/g)).toHaveLength(3);
+    expect(path).toContain(`L${terrainPoint(point(40)).join(",")}`);
+    expect(nightLightingPath(route, [point(100, 24)])).toBe("");
+    expect(nightLightingPath(route, null)).toBe("");
   });
   it("번들 자료에 도로망 버전·원본 해시·DEM 좌표계와 실제 벡터가 있다", () => {
     expect(terrain.network_version).toBe(review.effective_network_version);

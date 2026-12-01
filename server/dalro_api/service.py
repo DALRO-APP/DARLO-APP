@@ -2,6 +2,7 @@ import time
 import uuid
 import shapely
 
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session, sessionmaker
 
 from .config import SNAP_RADIUS_M
@@ -37,9 +38,9 @@ class RecommendationService:
     def recommend(self, request: LoopRequest | StraightRequest) -> dict:
         if request.purpose not in self.graphs:
             raise UnsupportedPurpose(f"{request.purpose} 추천은 아직 서버에 구현되지 않았어요. 현재는 PACE·POWER·NIGHT를 지원합니다.")
-        if request.purpose == "NIGHT" and self.graph.facilities.get("streetlight") is None:
-            raise NightDataUnavailable("가로등 위치 자료가 없어 NIGHT 추천을 만들 수 없어요. 자료를 확인한 뒤 다시 시도해 주세요.")
         graph = self.graphs[request.purpose]
+        if request.purpose == "NIGHT" and graph.facilities.get("streetlight") is None:
+            raise NightDataUnavailable("가로등 위치 자료가 없어 NIGHT 추천을 만들 수 없어요. 자료를 확인한 뒤 다시 시도해 주세요.")
         began = time.perf_counter()
         overlay = Overlay(graph)
         for point in (request.start, getattr(request, "end", None)):
@@ -83,17 +84,30 @@ class RecommendationService:
             Course.model_validate(course)
         request_id = uuid.uuid4().hex
         with self.sessions() as session:
-            for course in courses:
-                session.merge(
-                    StoredCourse(
-                        id=course["id"],
-                        purpose=course["purpose"],
-                        route_type=course["route_type"],
-                        data_version=course["data_version"],
-                        algorithm_version=course["algorithm_version"],
-                        payload=course,
-                    )
+            rows = [
+                dict(
+                    id=course["id"],
+                    purpose=course["purpose"],
+                    route_type=course["route_type"],
+                    data_version=course["data_version"],
+                    algorithm_version=course["algorithm_version"],
+                    payload=course,
                 )
+                for course in courses
+            ]
+            if rows and session.get_bind().dialect.name == "sqlite":
+                # 동시에 추천받은 같은 코스는 조회와 삽입을 분리하지 않고 저장한다.
+                insert_course = sqlite_insert(StoredCourse)
+                session.execute(
+                    insert_course.on_conflict_do_update(
+                        index_elements=[StoredCourse.id],
+                        set_={key: insert_course.excluded[key] for key in rows[0] if key != "id"},
+                    ),
+                    rows,
+                )
+            else:
+                for row in rows:
+                    session.merge(StoredCourse(**row))
             session.add(
                 RecommendationLog(
                     request_id=request_id,

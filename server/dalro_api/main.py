@@ -76,7 +76,7 @@ def create_app(
             "edges": len(graph.edges),
             "nodes": len(graph.nodes_xy),
             "purposes": list(current.graphs),
-            "night_data_available": graph.facilities.get("streetlight") is not None,
+            "night_data_available": current.graphs["NIGHT"].facilities.get("streetlight") is not None,
             "place_search": "kakao" if app.state.places.kakao_key else "local",
             "storage": "temporary-demo" if seed_path is not None else "local-sqlite",
             "network_stats": graph.stats,

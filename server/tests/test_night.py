@@ -1,10 +1,11 @@
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 
 import pytest
 import shapely
 
 from conftest import ORIGIN, loop_request
-from dalro_api import night
+from dalro_api import night, security_lights
 from dalro_api.graph import Overlay
 from dalro_api.routing import measure
 
@@ -52,6 +53,25 @@ def test_split_recomputes_coverage_and_preserves_additive_cost(client):
     assert sum(h.cost for h in halves) == pytest.approx(source.cost)
     assert sum(h.length*h.light_proximity_ratio for h in halves) == pytest.approx(source.length*.2)
     assert graph.edges[0].light_proximity_ratio is None
+
+
+def test_yongsan_security_lights_enrich_only_night(client, monkeypatch):
+    base = client.app.state.service.graph
+    base.base_version = security_lights.BASE_NETWORK_VERSION
+    start, end = base.edges[0].xy[0], base.edges[0].xy[-1]
+    base.facilities["streetlight"] = shapely.STRtree(shapely.points([start]))
+    outside = (base.service_area.bounds[2] + 1, end[1])
+    monkeypatch.setattr(security_lights, "load_points", lambda: shapely.points([start, end, outside]))
+
+    night_graph = base.for_purpose("NIGHT")
+    assert len(night_graph.facilities["streetlight"].geometries) == 2
+    assert night_graph.edges[0].light_proximity_ratio > night.proximity_ratio(
+        base.edges[0].xy, base.facilities["streetlight"]
+    )
+    assert security_lights.SOURCE in night_graph.sources
+    assert security_lights.SOURCE not in base.sources
+    assert base.for_purpose("POWER").facilities is base.facilities
+    assert len(base.facilities["streetlight"].geometries) == 1
 
 
 def test_night_prefers_registered_lamp_corridor_preserves_exclusions_and_astar(client):
@@ -102,3 +122,17 @@ def test_night_missing_lamp_dataset_is_503_and_day_is_422(client):
     assert response.status_code == 503
     assert '가로등 위치 자료가 없어' in response.json()['detail']
     assert client.post('/v1/courses/recommendations', json=loop_request()).status_code == 200
+
+
+def test_simultaneous_night_recommendations_can_store_the_same_course(client):
+    lit_graph(client)
+    request = loop_request(purpose="NIGHT", time_of_day="night")
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        futures = [pool.submit(client.post, "/v1/courses/recommendations", json=request) for _ in range(3)]
+        responses = [future.result() for future in futures]
+    assert all(response.status_code == 200 for response in responses)
+    bodies = [response.json() for response in responses]
+    assert len({body["request_id"] for body in bodies}) == 3
+    assert bodies[0]["courses"]
+    assert all(body["courses"] == bodies[0]["courses"] for body in bodies)
+    assert client.get("/v1/courses/" + bodies[0]["courses"][0]["id"]).json() == bodies[0]["courses"][0]

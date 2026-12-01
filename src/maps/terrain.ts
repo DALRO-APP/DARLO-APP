@@ -32,6 +32,65 @@ export function powerTerrainPaths(course: Course | undefined) {
   return paths;
 }
 
+export function nightLightingPath(
+  route: readonly Position[],
+  streetlights: readonly Position[] | null | undefined,
+) {
+  if (!streetlights?.length) return "";
+  const lamps = streetlights.map((position) => {
+    const [x, y] = terrainPoint(position);
+    const radius = 20 / Math.cos((position[1] * Math.PI) / 180);
+    return { x, y, radiusSquared: radius * radius };
+  });
+  const projected = route.map(terrainPoint);
+  let path = "";
+  let reachesVertex = false;
+  for (let i = 1; i < projected.length; i++) {
+    const [x, y] = projected[i - 1]!;
+    const [nextX, nextY] = projected[i]!;
+    const dx = nextX - x;
+    const dy = nextY - y;
+    const lengthSquared = dx * dx + dy * dy;
+    if (!lengthSquared) continue;
+
+    const intervals: [number, number][] = [];
+    for (const lamp of lamps) {
+      const offsetX = lamp.x - x;
+      const offsetY = lamp.y - y;
+      const cross = offsetX * dy - offsetY * dx;
+      const radiusAlongLine =
+        lamp.radiusSquared - (cross * cross) / lengthSquared;
+      if (radiusAlongLine <= 0) continue;
+      const center = (offsetX * dx + offsetY * dy) / lengthSquared;
+      const half = Math.sqrt(radiusAlongLine / lengthSquared);
+      const start = Math.max(0, center - half);
+      const end = Math.min(1, center + half);
+      if (start < end) intervals.push([start, end]);
+    }
+
+    // 같은 경로 구간에서 겹치는 범위를 합치고, 다음 꼭짓점까지 이어지면 한 선으로 그린다.
+    intervals.sort((a, b) => a[0] - b[0]);
+    const merged: [number, number][] = [];
+    for (const interval of intervals) {
+      const previous = merged.at(-1);
+      if (previous && interval[0] <= previous[1]) {
+        previous[1] = Math.max(previous[1], interval[1]);
+      } else {
+        merged.push(interval);
+      }
+    }
+    const pointAt = (fraction: number) =>
+      `${x + dx * fraction},${y + dy * fraction}`;
+    for (const [start, end] of merged) {
+      if (start !== 0 || !reachesVertex) path += `M${pointAt(start)}`;
+      path += `L${pointAt(end)}`;
+      reachesVertex = end === 1;
+    }
+    if (!merged.length) reachesVertex = false;
+  }
+  return path;
+}
+
 export type Camera = { x: number; y: number; width: number; height: number };
 export function fitTerrain(points: Position[], aspect: number): Camera {
   const projected = points.length

@@ -20,6 +20,7 @@ import type { Position } from "../domain/contracts";
 import { PURPOSES } from "../domain/catalog";
 import {
   fitTerrain,
+  nightLightingPath,
   powerTerrainPaths,
   terrain,
   terrainPoint,
@@ -70,8 +71,16 @@ export function TerrainRouteMap({
   const mapHeight = Math.max(140, height - 82);
   const selected = courses.find((c) => c.id === selectedId) ?? courses[0];
   const powerPaths = useMemo(() => powerTerrainPaths(selected), [selected]);
-  const lamps =
-    selected?.purpose === "NIGHT" ? selected.streetlight_positions : null;
+  const lightingPath = useMemo(
+    () =>
+      selected?.purpose === "NIGHT"
+        ? nightLightingPath(
+            selected.geometry.coordinates,
+            selected.streetlight_positions,
+          )
+        : "",
+    [selected],
+  );
   const selectedColor =
     selected && (selected.purpose === "POWER" || selected.purpose === "NIGHT")
       ? PURPOSES[selected.purpose].color
@@ -281,41 +290,6 @@ export function TerrainRouteMap({
                 </SvgText>
               );
             })}
-            {!!lamps?.length && (
-              <G
-                testID="night-streetlights"
-                accessibilityLabel="코스 20m 이내 등록 가로등"
-                pointerEvents="none"
-              >
-                {lamps.map((position) => {
-                  const [x, y] = terrainPoint(position);
-                  const radius = Math.max(
-                    stroke(6),
-                    20 / Math.cos((position[1] * Math.PI) / 180),
-                  );
-                  return (
-                    <G key={position.join(",")}>
-                      <Circle
-                        cx={x}
-                        cy={y}
-                        r={radius}
-                        fill={lampColor}
-                        fillOpacity={0.32}
-                        stroke={lampColor}
-                        strokeOpacity={0.85}
-                        strokeWidth={stroke(0.85)}
-                      />
-                      <Circle
-                        cx={x}
-                        cy={y}
-                        r={Math.min(radius / 2, stroke(1.6))}
-                        fill={lampColor}
-                      />
-                    </G>
-                  );
-                })}
-              </G>
-            )}
             {[...courses]
               .sort(
                 (a, b) =>
@@ -353,6 +327,20 @@ export function TerrainRouteMap({
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     />
+                    {active && lightingPath ? (
+                      <Path
+                        testID="night-lighting-path"
+                        accessibilityLabel="등록 가로등·보안등 근접 구간"
+                        d={lightingPath}
+                        fill="none"
+                        stroke={lampColor}
+                        strokeWidth={stroke(7)}
+                        strokeOpacity={0.92}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        pointerEvents="none"
+                      />
+                    ) : null}
                     {active && powerPaths ? (
                       <>
                         {trail && (
@@ -600,17 +588,18 @@ export function TerrainRouteMap({
                 </View>
               ))}
             </>
-          ) : lamps?.length ? (
+          ) : lightingPath ? (
             <View style={styles.legendItem}>
               <View
                 style={{
-                  width: 7,
-                  height: 7,
-                  borderRadius: 4,
+                  width: 10,
+                  height: 2,
                   backgroundColor: lampColor,
                 }}
               />
-              <T style={{ fontSize: 9, color: "#BAC7B4" }}>등록 가로등</T>
+              <T style={{ fontSize: 9, color: "#BAC7B4" }}>
+                가로등·보안등 근접 구간
+              </T>
             </View>
           ) : layers.roads && layers.slope ? (
             <>

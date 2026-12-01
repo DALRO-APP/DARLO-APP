@@ -13,7 +13,7 @@ import shapely
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import pace, power, night
+from . import pace, power, night, security_lights
 from .config import FACILITY_BUFFER_M, PACE_ALPHA, PACE_EXCLUDED_FCLASS, SNAP_RADIUS_M
 from .geo import Position, slope_pct, to_lonlat, to_xy
 from .models import Facility, NetworkVersion, Place, RoadEdge, ServiceArea
@@ -164,16 +164,29 @@ class RoadGraph:
             return self
         if purpose not in ("POWER", "NIGHT"):
             raise ValueError(f"지원하지 않는 목적: {purpose}")
+        facilities = self.facilities
+        sources = self.sources
+        lights = facilities.get("streetlight")
+        if (
+            purpose == "NIGHT"
+            and self.base_version == security_lights.BASE_NETWORK_VERSION
+            and self.service_area is not None
+        ):
+            combined = security_lights.combine_lights(lights, self.service_area)
+            if combined is not lights:
+                lights = combined
+                facilities = {**facilities, "streetlight": lights}
+                sources = [*sources, security_lights.SOURCE]
         derived = []
         for e in self.edges:
             if purpose == "POWER":
                 derived.append(replace(e, penalty=power.penalty(e.signal_norm, e.slope_norm),
                                        allowed=e.allowed and e.slope_norm is not None and e.slope_pct is not None))
             else:
-                coverage = night.proximity_ratio(e.xy, self.facilities.get("streetlight"))
+                coverage = night.proximity_ratio(e.xy, lights)
                 derived.append(replace(e, light_proximity_ratio=coverage,
                                        penalty=night.penalty(coverage, e.slope_norm, e.stop_norm)))
-        graph = replace(self, purpose=purpose, edges=derived)
+        graph = replace(self, purpose=purpose, edges=derived, facilities=facilities, sources=sources)
         # 결측 제외로 단절될 수 있어 스냅·경유점도 목적별로 다시 구성한다.
         graph._build()
         return graph

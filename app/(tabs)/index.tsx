@@ -24,7 +24,7 @@ import { isDemo } from "../../src/services/repository";
 const prompts: Record<Purpose, string> = {
   PACE: "일정한 페이스로\n달리고 싶어요",
   POWER: "경사가 있는 길을\n달리고 싶어요",
-  NIGHT: "가로등 주변 길에서\n달리고 싶어요",
+  NIGHT: "가로등·보안등 주변\n길에서 달리고 싶어요",
   GREEN: "공원·녹지가 많은\n길을 달리고 싶어요",
 };
 export default function Home() {

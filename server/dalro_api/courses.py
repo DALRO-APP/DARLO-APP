@@ -229,9 +229,9 @@ def build_course(
     if is_night:
         reasons = [r for r in reasons if r["code"] != "lighting"]
         reasons.insert(0, {
-            "code": "lighting", "title": "등록 가로등 주변 길 선호",
+            "code": "lighting", "title": "등록 가로등·보안등 주변 길 선호",
             "description": (
-                f"경로 길이의 {proximity:.1%}가 등록 가로등 20m 이내예요. "
+                f"경로 길이의 {proximity:.1%}가 등록 조명 20m 이내예요. "
                 "20m는 분석 거리이며 실제 밝기·점등·안전을 확인한 값은 아니에요."
             ),
         })

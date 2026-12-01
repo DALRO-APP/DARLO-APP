@@ -64,7 +64,7 @@ export const courseSchema = z
       signal_count: z.number().int().nonnegative().nullable(),
       crossing_count: z.number().int().nonnegative().nullable(),
       light_count: z.number().int().nonnegative().nullable(),
-      // 등록 가로등 20m 안의 경로 길이 비율. 조도·안전 지표가 아니다.
+      // 등록 가로등·보안등 20m 안의 경로 길이 비율. 조도·안전 지표가 아니다.
       light_proximity_ratio: z.number().min(0).max(1).nullable().optional(),
       green_ratio: z.number().min(0).max(1).nullable(),
       // 길이 가중 평균 환경 패널티(0~1, 낮을수록 좋음).
