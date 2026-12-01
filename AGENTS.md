@@ -4,7 +4,7 @@
 
 DALRO는 도시 공간정보를 이용한 개인 맞춤 러닝 코스 추천 앱이다. 이 저장소는 Expo SDK 57 + React Native + TypeScript 프론트엔드다. 파일 라우팅은 Expo Router, 앱 상태는 Zustand, 서버 조회는 TanStack Query를 사용한다.
 
-현재 목표는 **용산구 데이터로 교수님께 앱 흐름을 시연**하는 것이다. 베타에서는 PACE만 선택할 수 있고 POWER·NIGHT·GREEN은 준비 중으로 잠근다. 출발지, 거리, 주야간 조건과 Loop/Straight 코스를 다룬다. PACE는 `server/`(FastAPI·SQLAlchemy·SQLite)가 팀 전처리 실데이터로 추천한다. 나머지 목적의 알고리즘·PostGIS·인증·GPS 수집은 후속 작업이다.
+현재 목표는 **용산구 데이터로 교수님께 앱 흐름을 시연**하는 것이다. 베타에서는 PACE·POWER·NIGHT를 선택할 수 있고 GREEN은 준비 중으로 잠근다. 출발지, 거리, 주야간 조건과 Loop/Straight 코스를 다룬다. PACE·POWER·NIGHT는 `server/`(FastAPI·SQLAlchemy·SQLite)가 팀 전처리 실데이터로 추천한다. POWER는 첨부 `power_cost.zip`의 지형 경사 선호형 시제품이며 실제 오르막 방향·누적 상승고도·운동 강도로 표현하지 않는다. NIGHT는 등록 가로등 근접 선호 시제품이며 조도·안전 판정으로 표현하지 않는다. GREEN 알고리즘·PostGIS·인증·GPS 수집은 후속 작업이다.
 
 ## 작업 원칙
 

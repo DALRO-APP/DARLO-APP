@@ -16,7 +16,7 @@ from .db import init_db, make_engine, session_factory
 from .graph import RoadGraph
 from .places import PlaceSearch
 from .schemas import Course, PlaceSearchResponse, RecommendationRequest, RecommendationResponse
-from .service import RecommendationService, StartNotCovered, UnsupportedPurpose
+from .service import RecommendationService, StartNotCovered, UnsupportedPurpose, NightDataUnavailable
 
 
 def create_app(
@@ -75,7 +75,8 @@ def create_app(
             "quality_review": graph.quality_review,
             "edges": len(graph.edges),
             "nodes": len(graph.nodes_xy),
-            "purposes": ["PACE"],
+            "purposes": list(current.graphs),
+            "night_data_available": graph.facilities.get("streetlight") is not None,
             "place_search": "kakao" if app.state.places.kakao_key else "local",
             "storage": "temporary-demo" if seed_path is not None else "local-sqlite",
             "network_stats": graph.stats,
@@ -91,6 +92,8 @@ def create_app(
             return service().recommend(request)
         except UnsupportedPurpose as error:
             raise HTTPException(501, str(error)) from error
+        except NightDataUnavailable as error:
+            raise HTTPException(503, str(error)) from error
         except StartNotCovered as error:
             raise HTTPException(422, str(error)) from error
 

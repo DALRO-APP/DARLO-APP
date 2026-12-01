@@ -7,6 +7,7 @@ import {
   zoomTerrain,
 } from "./terrain";
 import type { Position } from "../domain/contracts";
+import review from "../../server/seed/yongsan-quality-review.json";
 
 describe("공간정보 지도 좌표와 카메라", () => {
   it("앱 경위도를 pyproj 기준 Mercator 위치에 맞춘다", () => {
@@ -60,12 +61,18 @@ describe("공간정보 지도 좌표와 카메라", () => {
     expect(at(moved, [0.5, 0.5])[1]).toBeCloseTo(at(frame, [0.3, 0.7])[1]!);
   });
   it("번들 자료에 도로망 버전·원본 해시·DEM 좌표계와 실제 벡터가 있다", () => {
-    expect(terrain.network_version).toMatch(/^yongsan-verified-[a-f0-9]{8}$/);
+    expect(terrain.network_version).toBe(review.effective_network_version);
+    expect(terrain.base_network_version).toBe(review.base_network_version);
+    expect(terrain.quality_review).toBe(review.review_id);
+    expect(terrain.base_network_version).toBe(
+      `yongsan-verified-${review.source_gpkg_sha256.slice(0, 8)}`,
+    );
     expect(terrain.dem_crs_wkt).toContain("Bessel");
     expect(terrain.road_count).toBe(4426);
     expect(terrain.roads).toHaveLength(4);
-    // 현재 검증 도로망은 경사가 모두 측정돼 미측정 그룹에 선이 없다.
-    expect(terrain.roads[3]).toBe("");
+    // 검토표의 미측정 18피처를 평지와 구분해 별도 경로로 보존한다.
+    expect(review.missing_slope_features).toHaveLength(18);
+    expect(terrain.roads[3]).toMatch(/^M/);
     expect(
       Object.values(terrain.source_sha256).every((hash) =>
         /^[a-f0-9]{64}$/.test(hash),

@@ -18,6 +18,9 @@ playwright-report/
 /artifacts/DALRO-발표-투명요소/
 /artifacts/DALRO-발표-초록테마/
 /artifacts/DALRO-feedback-2026-11-17/
+/artifacts/DALRO-POWER-2026-11-29/
+/artifacts/DALRO-POWER-2026-11-30/
+/artifacts/DALRO-NIGHT-2026-11-30/
 *.log
 
 # @generated expo-cli sync-2b81b286409207a5da26e14c78851eb30d8ccbdb

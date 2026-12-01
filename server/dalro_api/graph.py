@@ -6,14 +6,14 @@ DB의 탐색 구간을 한 번 읽어 인접 리스트로 만든다. 러너는 �
 
 import heapq
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 import shapely
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import pace
+from . import pace, power, night
 from .config import FACILITY_BUFFER_M, PACE_ALPHA, PACE_EXCLUDED_FCLASS, SNAP_RADIUS_M
 from .geo import Position, slope_pct, to_lonlat, to_xy
 from .models import Facility, NetworkVersion, Place, RoadEdge, ServiceArea
@@ -33,6 +33,10 @@ class Edge:
     slope_pct: float | None
     lonlat: list[Position]
     xy: list[Position]
+    slope_norm: float | None = None
+    signal_norm: float = 0.0
+    stop_norm: float = 0.0
+    light_proximity_ratio: float | None = None
 
     @property
     def cost(self) -> float:
@@ -66,6 +70,7 @@ class RoadGraph:
     places: list[tuple[str, str, str, Position]] = field(default_factory=list)  # 이름·분류·주소·위치
     _vertex_xy: np.ndarray | None = None
     _vertex_ref: list[tuple[int, int]] = field(default_factory=list)
+    purpose: str = "PACE"
 
     @classmethod
     def load(cls, session: Session, *, apply_review: bool = True) -> "RoadGraph":
@@ -89,6 +94,7 @@ class RoadGraph:
         restored_fids: set[int] = set()
         restored_edges = 0
         excluded: list[str] = []
+        max_signal = max((row.feature_signal_cnt for row in rows), default=0)
         for row in sorted(rows, key=lambda r: r.edge_id):
             u = node(row.from_node, row.coords_xy[0], row.coords_lonlat[0])
             v = node(row.to_node, row.coords_xy[-1], row.coords_lonlat[-1])
@@ -112,6 +118,9 @@ class RoadGraph:
                     slope_pct=None if unmeasured else slope_pct(row.slope_deg),
                     lonlat=[tuple(p) for p in row.coords_lonlat],
                     xy=[tuple(p) for p in row.coords_xy],
+                    slope_norm=None if unmeasured else row.slope_norm,
+                    signal_norm=row.feature_signal_cnt / max_signal if max_signal else 0.0,
+                    stop_norm=row.stop_norm,
                 )
             )
         facilities = {}
@@ -146,6 +155,26 @@ class RoadGraph:
             (p.name, p.category, p.address, (p.lon, p.lat))
             for p in session.scalars(select(Place).where(Place.version == network.version))
         ]
+        graph._build()
+        return graph
+
+    def for_purpose(self, purpose: str) -> "RoadGraph":
+        """공통 통행 판정을 유지하고 목적별 비용·연결 성분을 만든다. 원본은 보존한다."""
+        if purpose == "PACE":
+            return self
+        if purpose not in ("POWER", "NIGHT"):
+            raise ValueError(f"지원하지 않는 목적: {purpose}")
+        derived = []
+        for e in self.edges:
+            if purpose == "POWER":
+                derived.append(replace(e, penalty=power.penalty(e.signal_norm, e.slope_norm),
+                                       allowed=e.allowed and e.slope_norm is not None and e.slope_pct is not None))
+            else:
+                coverage = night.proximity_ratio(e.xy, self.facilities.get("streetlight"))
+                derived.append(replace(e, light_proximity_ratio=coverage,
+                                       penalty=night.penalty(coverage, e.slope_norm, e.stop_norm)))
+        graph = replace(self, purpose=purpose, edges=derived)
+        # 결측 제외로 단절될 수 있어 스냅·경유점도 목적별로 다시 구성한다.
         graph._build()
         return graph
 
@@ -297,7 +326,15 @@ class Overlay:
                 slope_pct=edge.slope_pct,
                 lonlat=list(lonlat),
                 xy=list(xy),
+                slope_norm=edge.slope_norm,
+                signal_norm=edge.signal_norm,
+                stop_norm=edge.stop_norm,
+                light_proximity_ratio=edge.light_proximity_ratio,
             )
+            if g.purpose == "NIGHT":
+                # 분할된 실제 형상에서 재계산해 원간선 평균값을 재사용하지 않는다.
+                half.light_proximity_ratio = night.proximity_ratio(xy, g.facilities.get("streetlight"))
+                half.penalty = night.penalty(half.light_proximity_ratio, half.slope_norm, half.stop_norm)
             index = len(g.edges) + len(self.edges)
             self.edges[index] = half
             self.adj.setdefault(a, []).append((b, index))
@@ -334,7 +371,7 @@ class Overlay:
         *,
         alpha: float = PACE_ALPHA,
     ) -> tuple[dict[int, float], dict[int, tuple[int, int]]]:
-        """PACE 비용 기준 A*(target 지정) 또는 Dijkstra(target=None).
+        """선택 목적 비용 기준 A*(target 지정) 또는 Dijkstra(target=None).
         weights는 이미 쓴 구간에 곱할 배율로, 같은 길 반복을 줄인다.
         alpha는 재현 실험용이며 앱 요청에서는 기본값 3을 사용한다."""
         if not math.isfinite(alpha) or alpha < 0:

@@ -336,7 +336,10 @@ export function Conditions({ onRecommend }: { onRecommend: () => void }) {
       >
         <T style={{ fontSize: 14, fontWeight: "700" }}>달리는 시간대</T>
         <View style={{ flexDirection: "row", gap: 8 }}>
-          {(["day", "night"] as const).map((time) => (
+          {(request.purpose === "NIGHT"
+            ? (["night"] as const)
+            : (["day", "night"] as const)
+          ).map((time) => (
             <Chip
               key={time}
               label={time === "day" ? "주간" : "야간"}
@@ -347,6 +350,12 @@ export function Conditions({ onRecommend }: { onRecommend: () => void }) {
           ))}
         </View>
       </View>
+      {request.purpose === "NIGHT" && (
+        <T muted style={{ fontSize: 11, lineHeight: 18 }}>
+          NIGHT는 야간 조건으로 추천해요. 등록 가로등 위치 기반이며 실제
+          밝기·안전을 보장하지 않아요.
+        </T>
+      )}
       <T muted style={{ fontSize: 11, lineHeight: 18 }}>
         장소를 검색해 고를 수 있어요 · 베타 버전은 서울 용산구 안에서만
         추천해요.

@@ -5,7 +5,7 @@ import {
   recommendationRequestSchema,
   type RecommendationRequest,
 } from "../domain/contracts";
-import { STARTS } from "../domain/catalog";
+import { isAvailablePurpose, STARTS } from "../domain/catalog";
 const initial: RecommendationRequest = {
   schema_version: "1.0",
   start: STARTS[0]!.coordinate,
@@ -31,7 +31,13 @@ export const usePreferences = create<Preferences>()(
           request: recommendationRequestSchema.parse({
             ...state.request,
             ...patch,
-            purpose: "PACE",
+            time_of_day:
+              (patch.purpose ?? state.request.purpose) === "NIGHT"
+                ? "night"
+                : (patch.time_of_day ?? state.request.time_of_day),
+            purpose: isAvailablePurpose(patch.purpose ?? state.request.purpose)
+              ? (patch.purpose ?? state.request.purpose)
+              : "PACE",
           }),
         })),
       toggleFavorite: (id) =>
@@ -49,7 +55,14 @@ export const usePreferences = create<Preferences>()(
         const saved = persisted as Partial<Preferences> | undefined;
         const request = recommendationRequestSchema.safeParse({
           ...(saved?.request ?? current.request),
-          purpose: "PACE",
+          purpose:
+            saved?.request?.purpose && isAvailablePurpose(saved.request.purpose)
+              ? saved.request.purpose
+              : "PACE",
+          time_of_day:
+            saved?.request?.purpose === "NIGHT"
+              ? "night"
+              : (saved?.request?.time_of_day ?? current.request.time_of_day),
         });
         return {
           ...current,

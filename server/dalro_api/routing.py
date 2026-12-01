@@ -1,7 +1,7 @@
-"""PACE 비용으로 루프·편도 후보를 만든다.
+"""선택 목적(PACE/POWER)의 비용으로 루프·편도 후보를 만든다.
 
 루프: 출발점 S에서 방위 θ, θ+60° 방향 반경 r 지점 근처 노드 A·B를 경유점으로
-S→A→B→S를 PACE 비용 최단경로로 잇는다. 앞 구간에서 쓴 도로는 비용을 높여
+S→A→B→S를 선택 목적 비용 최단경로로 잇는다. 앞 구간에서 쓴 도로는 비용을 높여
 같은 길로 되돌아오는 것을 줄이고, r을 실제 길이에 맞춰 보정해 목표 거리에 맞춘다.
 편도: S→E 최단경로와 앞 경로 도로에 비용을 높인 대안 경로.
 """
@@ -133,7 +133,7 @@ def straight_candidates(overlay: Overlay, start: int, end: int, count: int = 3):
             break
         candidates.append(candidate)
         weights = _penalized(steps, weights)
-    # 편도는 첫 경로(PACE 비용 최소)를 먼저 두고 서로 충분히 다른 대안만 남긴다.
+    # 편도는 첫 경로(목적별 비용 최소)를 먼저 두고 서로 충분히 다른 대안만 남긴다.
     chosen: list[Candidate] = []
     for candidate in candidates:
         if all(similarity(overlay, candidate, other) <= 0.8 for other in chosen):

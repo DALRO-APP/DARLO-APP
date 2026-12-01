@@ -37,6 +37,8 @@ def cors_origins() -> list[str]:
 PACE_STOP_WEIGHT = 0.83
 PACE_SLOPE_WEIGHT = 0.17
 PACE_ALPHA = 3.0  # 팀 실험값 a=0,1,3,5 중 '적정 우회'
+POWER_SLOPE_WEIGHT = 0.8
+POWER_SIGNAL_WEIGHT = 0.2  # power_cost.zip의 signal_nor. 통합 stop_norm과 구분.
 STOP_DENSITY_CAP = 0.275  # Q3 + 1.5·IQR, 시설 수/m
 
 FACILITY_BUFFER_M = 10.0  # 팀 공간 결합과 같은 10m 버퍼

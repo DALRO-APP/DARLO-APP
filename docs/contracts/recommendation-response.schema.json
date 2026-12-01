@@ -200,6 +200,15 @@
                     "type": "null"
                   }
                 ]
+              },
+              "light_proximity_ratio": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "등록 가로등 20m 안 경로 길이 비율. 실제 조도·점등·안전 지표 아님. 구버전 응답은 생략 가능."
               }
             },
             "required": [

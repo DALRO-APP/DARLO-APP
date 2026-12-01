@@ -28,11 +28,19 @@
         },
         "purpose": {
           "type": "string",
-          "enum": ["PACE", "POWER", "NIGHT", "GREEN"]
+          "enum": [
+            "PACE",
+            "POWER",
+            "NIGHT",
+            "GREEN"
+          ]
         },
         "time_of_day": {
           "type": "string",
-          "enum": ["day", "night"]
+          "enum": [
+            "day",
+            "night"
+          ]
         },
         "distance_tolerance_ratio": {
           "type": "number",
@@ -92,11 +100,19 @@
         },
         "purpose": {
           "type": "string",
-          "enum": ["PACE", "POWER", "NIGHT", "GREEN"]
+          "enum": [
+            "PACE",
+            "POWER",
+            "NIGHT",
+            "GREEN"
+          ]
         },
         "time_of_day": {
           "type": "string",
-          "enum": ["day", "night"]
+          "enum": [
+            "day",
+            "night"
+          ]
         },
         "distance_tolerance_ratio": {
           "type": "number",
@@ -150,6 +166,27 @@
         "target_distance_m"
       ],
       "additionalProperties": false
+    }
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "purpose": {
+            "const": "NIGHT"
+          }
+        },
+        "required": [
+          "purpose"
+        ]
+      },
+      "then": {
+        "properties": {
+          "time_of_day": {
+            "const": "night"
+          }
+        }
+      }
     }
   ]
 }

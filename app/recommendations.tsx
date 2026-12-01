@@ -187,6 +187,7 @@ export default function Recommendations() {
                   </T>
                   <EnvironmentPenalty
                     value={course.summary.environment_penalty}
+                    purpose={course.purpose}
                   />
                   <T muted style={{ fontSize: 13, lineHeight: 21 }}>
                     {courseExplanation(course)}

@@ -54,14 +54,33 @@ describe("Loop / Straight 조건 전환", () => {
   });
 });
 
-describe("PACE 베타 제한", () => {
-  it("다른 목적을 넣어도 새 추천 조건은 PACE로 유지한다", () => {
-    for (const purpose of ["POWER", "NIGHT", "GREEN"] as const) {
+describe("PACE·POWER 베타 선택", () => {
+  it("POWER 선택을 보존하고 미지원 목적은 PACE로 전환한다", () => {
+    usePreferences.getState().update({ purpose: "POWER" });
+    usePreferences.getState().update({ target_distance_m: 5000 });
+    expect(usePreferences.getState().request.purpose).toBe("POWER");
+    for (const purpose of ["GREEN"] as const) {
       usePreferences.getState().update({ purpose });
       expect(usePreferences.getState().request.purpose).toBe("PACE");
     }
   });
-  it("이전에 저장한 NIGHT 조건을 불러와도 장소·시간대·즐겨찾기를 보존하며 PACE로 전환한다", async () => {
+  it("저장된 POWER 조건·시간대·즐겨찾기를 복원한다", async () => {
+    const request = {
+      ...usePreferences.getState().request,
+      purpose: "POWER",
+      time_of_day: "night",
+    };
+    vi.mocked(AsyncStorage.getItem).mockResolvedValueOnce(
+      JSON.stringify({
+        state: { request, favorites: ["saved-power-course"] },
+        version: 0,
+      }),
+    );
+    await usePreferences.persist.rehydrate();
+    expect(usePreferences.getState().request).toEqual(request);
+    expect(usePreferences.getState().favorites).toEqual(["saved-power-course"]);
+  });
+  it("저장된 NIGHT 조건·시간대·즐겨찾기를 복원한다", async () => {
     const request = {
       ...usePreferences.getState().request,
       purpose: "NIGHT",
@@ -76,8 +95,18 @@ describe("PACE 베타 제한", () => {
     await usePreferences.persist.rehydrate();
     expect(usePreferences.getState().request).toEqual({
       ...request,
-      purpose: "PACE",
+      purpose: "NIGHT",
     });
     expect(usePreferences.getState().favorites).toEqual(["saved-night-course"]);
   });
+});
+
+it("NIGHT 선택과 시간대 변경·설정 복원에서도 야간을 유지한다", () => {
+  usePreferences.getState().update({ purpose: "NIGHT", time_of_day: "day" });
+  expect(usePreferences.getState().request).toMatchObject({
+    purpose: "NIGHT",
+    time_of_day: "night",
+  });
+  usePreferences.getState().update({ time_of_day: "day" });
+  expect(usePreferences.getState().request.time_of_day).toBe("night");
 });

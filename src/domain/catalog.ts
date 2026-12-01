@@ -1,5 +1,8 @@
 import type { Position, Purpose } from "./contracts";
 
+export const isAvailablePurpose = (purpose: Purpose) =>
+  purpose === "PACE" || purpose === "POWER" || purpose === "NIGHT";
+
 export const PURPOSES: Record<
   Purpose,
   {
@@ -24,14 +27,14 @@ export const PURPOSES: Record<
   POWER: {
     label: "체력 강화",
     short: "POWER",
-    description: "오르막을 넘어 한 단계 더",
+    description: "지형 경사가 있는 길을 선호해요",
     icon: "trending-up",
     color: "#FFBE7D",
   },
   NIGHT: {
     label: "야간 러닝",
     short: "NIGHT",
-    description: "밝은 길을 따라 저녁에도 편안하게",
+    description: "등록 가로등 주변 길을 선호해요",
     icon: "shield-checkmark-outline",
     color: "#B7ADFF",
   },

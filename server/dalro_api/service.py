@@ -18,6 +18,10 @@ class UnsupportedPurpose(Exception):
     pass
 
 
+class NightDataUnavailable(Exception):
+    pass
+
+
 class StartNotCovered(Exception):
     pass
 
@@ -25,17 +29,21 @@ class StartNotCovered(Exception):
 class RecommendationService:
     def __init__(self, graph: RoadGraph, sessions: sessionmaker[Session]):
         self.graph = graph
+        self.graphs = {"PACE": graph, "POWER": graph.for_purpose("POWER"), "NIGHT": graph.for_purpose("NIGHT")}
         self.sessions = sessions
 
     def recommend(self, request: LoopRequest | StraightRequest) -> dict:
-        if request.purpose != "PACE":
-            raise UnsupportedPurpose(f"{request.purpose} 추천은 아직 서버에 구현되지 않았어요. 현재는 PACE만 지원합니다.")
+        if request.purpose not in self.graphs:
+            raise UnsupportedPurpose(f"{request.purpose} 추천은 아직 서버에 구현되지 않았어요. 현재는 PACE·POWER·NIGHT를 지원합니다.")
+        if request.purpose == "NIGHT" and self.graph.facilities.get("streetlight") is None:
+            raise NightDataUnavailable("가로등 위치 자료가 없어 NIGHT 추천을 만들 수 없어요. 자료를 확인한 뒤 다시 시도해 주세요.")
+        graph = self.graphs[request.purpose]
         began = time.perf_counter()
-        overlay = Overlay(self.graph)
+        overlay = Overlay(graph)
         for point in (request.start, getattr(request, "end", None)):
-            if point is not None and not self.graph.in_service_area(point, margin_m=SNAP_RADIUS_M):
-                raise StartNotCovered(f"베타 버전은 {self.graph.service_area_name} 안에서만 코스를 추천해요.")
-        start = self.graph.snap(request.start, overlay)
+            if point is not None and not graph.in_service_area(point, margin_m=SNAP_RADIUS_M):
+                raise StartNotCovered(f"베타 버전은 {graph.service_area_name} 안에서만 코스를 추천해요.")
+        start = graph.snap(request.start, overlay)
         if start is None:
             raise StartNotCovered("출발지 50m 안에 탐색 가능한 용산구 도로가 없어요.")
         start_label = request.start_label or place_label(request.start, "선택한 출발지")
@@ -48,7 +56,7 @@ class RecommendationService:
                 for c in candidates
             ]
         else:
-            end = self.graph.snap(request.end, overlay)
+            end = graph.snap(request.end, overlay)
             if end is None:
                 raise StartNotCovered("목적지 50m 안에 탐색 가능한 용산구 도로가 없어요.")
             end_label = request.end_label or place_label(request.end, "선택한 목적지")

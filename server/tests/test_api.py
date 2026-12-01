@@ -81,7 +81,7 @@ def test_straight_course_ends_at_destination(client):
 
 def test_errors_use_contract_status_codes(client):
     assert client.get("/v1/courses/pace-loop-unknown").status_code == 404
-    assert client.post("/v1/courses/recommendations", json=loop_request(purpose="POWER")).status_code == 501
+    assert client.post("/v1/courses/recommendations", json=loop_request(purpose="GREEN")).status_code == 501
     assert client.post("/v1/courses/recommendations", json=loop_request(start=[127.1, 37.6])).status_code == 422
     assert client.post("/v1/courses/recommendations", json=loop_request(target_distance_m=500)).status_code == 422
     same = loop_request(route_type="straight", end=list(ORIGIN), target_distance_m=None)
@@ -95,4 +95,4 @@ def test_unreachable_distance_returns_empty_list(client):
 
 def test_health_reports_network(client):
     body = client.get("/health").json()
-    assert body["status"] == "ok" and body["data_version"] == "test-grid-v1" and body["purposes"] == ["PACE"]
+    assert body["status"] == "ok" and body["data_version"] == "test-grid-v1" and body["purposes"] == ["PACE", "POWER", "NIGHT"]

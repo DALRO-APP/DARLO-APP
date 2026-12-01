@@ -86,7 +86,10 @@ export default function CourseDetail() {
             />
           </View>
           <View style={{ gap: 8 }}>
-            <EnvironmentPenalty value={course.summary.environment_penalty} />
+            <EnvironmentPenalty
+              value={course.summary.environment_penalty}
+              purpose={course.purpose}
+            />
             <T style={{ fontSize: 14 }}>
               {course.start_label} →{" "}
               {course.route_type === "straight" ? course.end_label : "출발지"}

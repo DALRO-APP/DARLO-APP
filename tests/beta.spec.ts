@@ -1,15 +1,18 @@
 import { test, expect } from "@playwright/test";
 
-test("PACE만 선택 가능하고 Straight 예상 거리가 첫 추천과 일치한다", async ({
+test("PACE·POWER를 선택할 수 있고 Straight 예상 거리가 첫 추천과 일치한다", async ({
   page,
 }) => {
   await page.goto("/");
-  for (const purpose of ["POWER", "NIGHT", "GREEN"]) {
+  await expect(
+    page.getByRole("button", { name: "POWER 목적 선택", exact: true }),
+  ).toBeEnabled();
+  for (const purpose of ["GREEN"]) {
     await expect(
       page.getByRole("button", { name: `${purpose} 목적 선택`, exact: true }),
     ).toBeDisabled();
   }
-  await expect(page.getByText("베타 준비 중", { exact: true })).toHaveCount(3);
+  await expect(page.getByText("베타 준비 중", { exact: true })).toHaveCount(1);
   await page
     .getByRole("button", { name: "PACE 목적 선택", exact: true })
     .click();

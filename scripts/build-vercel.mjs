@@ -10,7 +10,7 @@ const result = spawnSync(
       ...process.env,
       EXPO_PUBLIC_DATA_SOURCE: "hybrid",
       EXPO_PUBLIC_API_URL: "/api",
-      EXPO_PUBLIC_SERVER_PURPOSES: "PACE",
+      EXPO_PUBLIC_SERVER_PURPOSES: "PACE,POWER,NIGHT",
       EXPO_PUBLIC_MAP_STYLE: "terrain",
     },
   },

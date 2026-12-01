@@ -41,10 +41,20 @@ export function placeLabel(
 export function courseExplanation(course: Course): string {
   // 실제 추천은 서버가 계산한 근거를 그대로 보여주고 고정 문구로 단정하지 않는다.
   const evidence = course.reasons.filter(
-    (r) => r.code === "signals" || r.code === "flat",
+    (r) =>
+      r.code === "signals" ||
+      r.code === "flat" ||
+      r.code === "hill" ||
+      r.code === "lighting",
   );
   if (!course.is_mock && evidence.length)
-    return evidence.map((r) => r.description).join(" · ");
+    return (
+      course.purpose === "NIGHT"
+        ? evidence.filter((r) => r.code === "lighting")
+        : evidence
+    )
+      .map((r) => r.description)
+      .join(" · ");
   switch (course.purpose) {
     case "PACE":
       return "경사가 완만하고 신호가 적어 리듬을 유지하기 좋아요.";

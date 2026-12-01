@@ -81,6 +81,17 @@ describe("직접 입력 거리", () => {
     expect(courseExplanation(course)).toBe(
       "신호 부착대·횡단보도 km당 9.1곳 (용산구 도로 평균 5.1곳)",
     );
+    course.purpose = "POWER";
+    course.reasons = [
+      {
+        code: "hill",
+        title: "지형 경사 선호",
+        description: "실제 오르막 방향·상승고도는 미산출이에요.",
+      },
+    ];
+    expect(courseExplanation(course)).toBe(
+      "실제 오르막 방향·상승고도는 미산출이에요.",
+    );
   });
 });
 

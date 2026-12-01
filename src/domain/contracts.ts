@@ -16,25 +16,30 @@ const requestBase = {
   // 검색으로 고른 장소 이름. 서버가 코스의 start_label/end_label로 쓴다.
   start_label: z.string().min(1).max(40).optional(),
 };
-export const recommendationRequestSchema = z.discriminatedUnion("route_type", [
-  z.object({
-    ...requestBase,
-    route_type: z.literal("loop"),
-    target_distance_m: z.number().int().min(1000).max(20000),
-  }),
-  z
-    .object({
+export const recommendationRequestSchema = z
+  .discriminatedUnion("route_type", [
+    z.object({
       ...requestBase,
-      route_type: z.literal("straight"),
-      end: positionSchema,
-      end_label: z.string().min(1).max(40).optional(),
-      target_distance_m: z.null(),
-    })
-    .refine((request) => haversine(request.start, request.end) >= 50, {
-      path: ["end"],
-      message: "출발지와 목적지는 50m 이상 떨어져 있어야 합니다.",
+      route_type: z.literal("loop"),
+      target_distance_m: z.number().int().min(1000).max(20000),
     }),
-]);
+    z
+      .object({
+        ...requestBase,
+        route_type: z.literal("straight"),
+        end: positionSchema,
+        end_label: z.string().min(1).max(40).optional(),
+        target_distance_m: z.null(),
+      })
+      .refine((request) => haversine(request.start, request.end) >= 50, {
+        path: ["end"],
+        message: "출발지와 목적지는 50m 이상 떨어져 있어야 합니다.",
+      }),
+  ])
+  .refine((r) => r.purpose !== "NIGHT" || r.time_of_day === "night", {
+    path: ["time_of_day"],
+    message: "NIGHT는 야간 조건으로 요청해야 합니다.",
+  });
 export type RecommendationRequest = z.infer<typeof recommendationRequestSchema>;
 export const courseSchema = z
   .object({
@@ -59,6 +64,8 @@ export const courseSchema = z
       signal_count: z.number().int().nonnegative().nullable(),
       crossing_count: z.number().int().nonnegative().nullable(),
       light_count: z.number().int().nonnegative().nullable(),
+      // 등록 가로등 20m 안의 경로 길이 비율. 조도·안전 지표가 아니다.
+      light_proximity_ratio: z.number().min(0).max(1).nullable().optional(),
       green_ratio: z.number().min(0).max(1).nullable(),
       // 길이 가중 평균 환경 패널티(0~1, 낮을수록 좋음).
       // 구버전 코스·캐시는 점수를 역산하지 않고 미확인으로 보존한다.

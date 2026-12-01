@@ -29,7 +29,7 @@ def route_metrics(overlay: Overlay, source: int, target: int, alpha: float) -> d
     length = sum(e.length for e in edges)
     candidate = Candidate(steps, length, sum(cost(e.length, e.penalty, alpha) for e in edges), 0, 0)
     # 앱과 같은 10m 버퍼·고유 시설·길이 가중 평균으로 집계한다.
-    course = build_course(overlay, candidate, route_type="straight", time_of_day="day",
+    course = build_course(overlay, candidate, route_type="straight", time_of_day="night" if overlay.graph.purpose == "NIGHT" else "day",
                           start_label="실험 출발지", end_label="실험 도착지")
     _, xy = _geometry(overlay, candidate)
     summary = course["summary"]
@@ -40,7 +40,9 @@ def route_metrics(overlay: Overlay, source: int, target: int, alpha: float) -> d
         "cost": dist[target], "cost_at_alpha3": sum(e.cost for e in edges),
         "signal_count": signals, "crossing_count": crossings, "stop_factors": stops,
         "stop_factors_per_km": None if stops is None else stops / (length / 1000),
-        "avg_slope_pct": summary["avg_slope_pct"], "edge_ids": course["edge_ids"],
+        "avg_slope_pct": summary["avg_slope_pct"],
+        "light_count": summary["light_count"],
+        "light_proximity_ratio": summary.get("light_proximity_ratio"), "edge_ids": course["edge_ids"],
         "coordinates": course["geometry"]["coordinates"], "xy": xy,
     }
 

@@ -219,7 +219,7 @@ if (source !== "mock" && source !== "http" && source !== "hybrid")
 if (source !== "mock" && !apiUrl)
   throw new Error(`${source} 모드에는 EXPO_PUBLIC_API_URL이 필요합니다.`);
 export const serverPurposes = new Set(
-  (process.env.EXPO_PUBLIC_SERVER_PURPOSES ?? "PACE")
+  (process.env.EXPO_PUBLIC_SERVER_PURPOSES ?? "PACE,POWER,NIGHT")
     .split(",")
     .map((p) => p.trim())
     .filter((p): p is Purpose =>

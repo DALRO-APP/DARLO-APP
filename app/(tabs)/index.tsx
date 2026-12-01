@@ -9,7 +9,11 @@ import {
   T,
   useWide,
 } from "../../src/components/ui";
-import { PURPOSES, formatDistance } from "../../src/domain/catalog";
+import {
+  PURPOSES,
+  formatDistance,
+  isAvailablePurpose,
+} from "../../src/domain/catalog";
 import { placeLabel } from "../../src/domain/presentation";
 import type { Purpose } from "../../src/domain/contracts";
 import { usePreferences } from "../../src/state/preferences";
@@ -19,8 +23,8 @@ import { isDemo } from "../../src/services/repository";
 
 const prompts: Record<Purpose, string> = {
   PACE: "일정한 페이스로\n달리고 싶어요",
-  POWER: "운동 강도를\n높이고 싶어요",
-  NIGHT: "밝은 길에서\n밤에 달리고 싶어요",
+  POWER: "경사가 있는 길을\n달리고 싶어요",
+  NIGHT: "가로등 주변 길에서\n달리고 싶어요",
   GREEN: "공원·녹지가 많은\n길을 달리고 싶어요",
 };
 export default function Home() {
@@ -70,7 +74,7 @@ export default function Home() {
             오늘은 어떻게{"\n"}달려볼까요?
           </T>
           <T muted style={{ fontSize: 13 }}>
-            베타에서는 PACE 코스를 추천해요.
+            PACE·POWER·NIGHT 코스를 추천해요.
           </T>
         </View>
         <Mascot size={wide ? 125 : 72} />
@@ -119,11 +123,11 @@ export default function Home() {
             key={p}
             accessibilityRole="button"
             accessibilityLabel={`${p} 목적 선택`}
-            accessibilityState={{ disabled: p !== "PACE" }}
+            accessibilityState={{ disabled: !isAvailablePurpose(p) }}
             accessibilityHint={
-              p !== "PACE" ? "베타 준비 중인 모드예요" : undefined
+              !isAvailablePurpose(p) ? "베타 준비 중인 모드예요" : undefined
             }
-            disabled={p !== "PACE"}
+            disabled={!isAvailablePurpose(p)}
             onPress={() => {
               update({
                 purpose: p,
@@ -143,7 +147,7 @@ export default function Home() {
               gap: 10,
             })}
           >
-            <View style={{ gap: 10, opacity: p === "PACE" ? 1 : 0.3 }}>
+            <View style={{ gap: 10, opacity: isAvailablePurpose(p) ? 1 : 0.3 }}>
               <Icon
                 name={PURPOSES[p].icon}
                 color={PURPOSES[p].color}
@@ -162,7 +166,7 @@ export default function Home() {
                 {prompts[p]}
               </T>
             </View>
-            {p !== "PACE" && (
+            {!isAvailablePurpose(p) && (
               <View
                 style={{
                   position: "absolute",

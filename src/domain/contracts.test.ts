@@ -259,3 +259,34 @@ describe("Straight 출발·목적지 계약", () => {
     ).toBe("loop");
   });
 });
+
+it("NIGHT는 야간 요청만 허용하고 가로등 근접 비율은 0과 미확인을 구분한다", () => {
+  expect(
+    recommendationRequestSchema.safeParse({ ...request, purpose: "NIGHT" })
+      .success,
+  ).toBe(false);
+  expect(
+    recommendationRequestSchema.safeParse({
+      ...request,
+      purpose: "NIGHT",
+      time_of_day: "night",
+    }).success,
+  ).toBe(true);
+  const course = makeMockCourse(request, "PACE");
+  for (const value of [0, 1, null, undefined]) {
+    expect(
+      courseSchema.parse({
+        ...course,
+        summary: { ...course.summary, light_proximity_ratio: value },
+      }).summary.light_proximity_ratio,
+    ).toBe(value);
+  }
+  for (const value of [-0.01, 1.01]) {
+    expect(
+      courseSchema.safeParse({
+        ...course,
+        summary: { ...course.summary, light_proximity_ratio: value },
+      }).success,
+    ).toBe(false);
+  }
+});

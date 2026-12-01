@@ -23,6 +23,13 @@ class _RequestBase(BaseModel):
     start_label: Label | None = None
 
 
+    @model_validator(mode="after")
+    def _night_time(self):
+        if self.purpose == "NIGHT" and self.time_of_day != "night":
+            raise ValueError("NIGHT는 야간 조건으로 요청해야 합니다.")
+        return self
+
+
 class LoopRequest(_RequestBase):
     route_type: Literal["loop"]
     target_distance_m: int = Field(ge=1000, le=20000)
@@ -71,6 +78,7 @@ class Summary(BaseModel):
     crossing_count: int | None = Field(ge=0)
     light_count: int | None = Field(ge=0)
     green_ratio: float | None = Field(ge=0, le=1)
+    light_proximity_ratio: float | None = Field(default=None, ge=0, le=1)
     # 구버전 저장 코스에는 이 값이 없다. 반올림된 환경 점수에서 역산하지 않는다.
     environment_penalty: float | None = Field(default=None, ge=0, le=1)
 
