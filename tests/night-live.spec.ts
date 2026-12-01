@@ -63,7 +63,10 @@ test("NIGHT 실추천 → 상세 복원 → 모의 완주 → 기록 저장", as
   ).toBeVisible();
   await expect(
     page
-      .getByText("0~1 · 낮을수록 등록 가로등 근접·경사·정지요인 조건에 맞아요")
+      .getByText(
+        `환경 패널티 ${body.courses[0].summary.environment_penalty.toFixed(3)}`,
+        { exact: true },
+      )
       .first(),
   ).toBeVisible();
   await page.screenshot({
@@ -100,7 +103,10 @@ test("NIGHT 실추천 → 상세 복원 → 모의 완주 → 기록 저장", as
   await expect(
     page
       .getByTestId("course-report")
-      .getByText("0~1 · 낮을수록 등록 가로등 근접·경사·정지요인 조건에 맞아요"),
+      .getByText(
+        `환경 패널티 ${body.courses[0].summary.environment_penalty.toFixed(3)}`,
+        { exact: true },
+      ),
   ).toBeVisible();
   await page.screenshot({
     path: `${assets}/${test.info().project.name}-result-full.png`,

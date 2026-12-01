@@ -11,7 +11,6 @@ import {
   T,
   useWide,
 } from "../../src/components/ui";
-import { courseExplanation } from "../../src/domain/presentation";
 import { useCourse } from "../../src/services/queries";
 import { usePreferences } from "../../src/state/preferences";
 import { useRunning } from "../../src/state/running";
@@ -88,14 +87,10 @@ export default function CourseDetail() {
           <View style={{ gap: 8 }}>
             <EnvironmentPenalty
               value={course.summary.environment_penalty}
-              purpose={course.purpose}
             />
             <T style={{ fontSize: 14 }}>
               {course.start_label} →{" "}
               {course.route_type === "straight" ? course.end_label : "출발지"}
-            </T>
-            <T muted style={{ fontSize: 12, lineHeight: 20 }}>
-              {courseExplanation(course)}
             </T>
           </View>
           {draft && !session ? (

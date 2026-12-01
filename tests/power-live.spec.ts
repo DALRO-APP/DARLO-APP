@@ -47,18 +47,19 @@ test("POWER 실추천 → 상세 복원 → 모의 완주 → 기록 저장", as
   ).toBeVisible();
   await expect(
     page
-      .getByText("0~1 · 낮을수록 경사 선호·신호 부착대 조건에 맞아요")
+      .getByText(
+        `환경 패널티 ${body.courses[0].summary.environment_penalty.toFixed(3)}`,
+        { exact: true },
+      )
       .first(),
   ).toBeVisible();
   await page.screenshot({
     path: `${assets}/${test.info().project.name}-recommendations.png`,
     fullPage: true,
   });
-  await page
-    .getByTestId("course-carousel")
-    .screenshot({
-      path: `${assets}/${test.info().project.name}-course-card.png`,
-    });
+  await page.getByTestId("course-carousel").screenshot({
+    path: `${assets}/${test.info().project.name}-course-card.png`,
+  });
   await page
     .getByRole("button", { name: "이 코스로 달리기", exact: true })
     .click();
@@ -86,7 +87,10 @@ test("POWER 실추천 → 상세 복원 → 모의 완주 → 기록 저장", as
   await expect(
     page
       .getByTestId("course-report")
-      .getByText("0~1 · 낮을수록 경사 선호·신호 부착대 조건에 맞아요"),
+      .getByText(
+        `환경 패널티 ${body.courses[0].summary.environment_penalty.toFixed(3)}`,
+        { exact: true },
+      ),
   ).toBeVisible();
   await page
     .getByRole("button", { name: "기록 저장", exact: true })

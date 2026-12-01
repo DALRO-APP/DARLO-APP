@@ -7,7 +7,6 @@ import { DemoNote, FlowHeader } from "../src/components/Flow";
 import { Button, Chip, Screen, Status, T, useWide } from "../src/components/ui";
 import { useRecommendations } from "../src/services/queries";
 import { usePreferences } from "../src/state/preferences";
-import { courseExplanation } from "../src/domain/presentation";
 import { colors } from "../src/theme/tokens";
 
 export default function Recommendations() {
@@ -187,11 +186,7 @@ export default function Recommendations() {
                   </T>
                   <EnvironmentPenalty
                     value={course.summary.environment_penalty}
-                    purpose={course.purpose}
                   />
-                  <T muted style={{ fontSize: 13, lineHeight: 21 }}>
-                    {courseExplanation(course)}
-                  </T>
                 </View>
               ))}
             </ScrollView>

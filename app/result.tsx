@@ -9,7 +9,6 @@ import {
   formatDuration,
   formatPace,
 } from "../src/domain/catalog";
-import { courseExplanation } from "../src/domain/presentation";
 import { useRunning } from "../src/state/running";
 import { useLocalDataReady } from "../src/state/hydration";
 
@@ -86,16 +85,7 @@ export default function Result() {
         <T style={{ fontSize: 15, fontWeight: "700" }}>코스 리포트</T>
         <EnvironmentPenalty
           value={course.summary.environment_penalty}
-          purpose={course.purpose}
         />
-        <T muted style={{ fontSize: 13, lineHeight: 21 }}>
-          {courseExplanation(course)}
-        </T>
-        <T muted style={{ fontSize: 11, lineHeight: 18 }}>
-          선택한 전체 코스의 환경 정보예요.{" "}
-          {progress < 0.99 ? "일부 구간만 모의로 달렸어요. " : ""}실제 주행
-          분석이나 안전 점수가 아니에요.
-        </T>
       </Panel>
       <DemoNote running />
       <Button
