@@ -17,6 +17,7 @@ import Svg, {
   Text as SvgText,
 } from "react-native-svg";
 import type { Position } from "../domain/contracts";
+import { PURPOSES } from "../domain/catalog";
 import {
   fitTerrain,
   terrain,
@@ -61,6 +62,10 @@ export function TerrainRouteMap({
   } | null>(null);
   const mapHeight = Math.max(140, height - 82);
   const selected = courses.find((c) => c.id === selectedId) ?? courses[0];
+  const selectedColor =
+    selected && (selected.purpose === "POWER" || selected.purpose === "NIGHT")
+      ? PURPOSES[selected.purpose].color
+      : colors.lime;
   const cameraKey =
     courses.map((c) => c.id).join("|") + `:${layoutWidth}:${mapHeight}`;
   const fitted = useMemo(
@@ -273,6 +278,12 @@ export function TerrainRouteMap({
               )
               .map((course) => {
                 const active = course.id === selected?.id;
+                const routeColor =
+                  course.purpose === "POWER" || course.purpose === "NIGHT"
+                    ? PURPOSES[course.purpose].color
+                    : active
+                      ? colors.lime
+                      : "#8CADA0";
                 const points = linePoints(course.geometry.coordinates);
                 return (
                   <RouteLineGroup
@@ -283,7 +294,7 @@ export function TerrainRouteMap({
                     <Polyline
                       points={points}
                       fill="none"
-                      stroke={active ? colors.lime : "#8CADA0"}
+                      stroke={routeColor}
                       strokeWidth={stroke(active ? 15 : 10)}
                       opacity={active ? 0.09 : 0.04}
                       strokeLinecap="round"
@@ -300,7 +311,7 @@ export function TerrainRouteMap({
                     <Polyline
                       points={points}
                       fill="none"
-                      stroke={active ? colors.lime : "#8CADA0"}
+                      stroke={routeColor}
                       strokeWidth={stroke(active ? 3.5 : 2)}
                       opacity={active ? 1 : 0.65}
                       strokeLinecap="round"
@@ -332,7 +343,7 @@ export function TerrainRouteMap({
               endpoint(
                 selected.geometry.coordinates[0]!,
                 selected.route_type === "loop" ? "출발 · 도착" : "출발",
-                colors.lime,
+                selectedColor,
               )}
             {selected?.route_type === "straight" &&
               endpoint(
@@ -355,7 +366,7 @@ export function TerrainRouteMap({
                   cy={terrainPoint(trail.position)[1]}
                   r={stroke(7)}
                   fill="white"
-                  stroke={colors.lime}
+                  stroke={selectedColor}
                   strokeWidth={stroke(3)}
                 />
               </>
