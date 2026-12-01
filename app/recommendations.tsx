@@ -186,6 +186,7 @@ export default function Recommendations() {
                   </T>
                   <EnvironmentPenalty
                     value={course.summary.environment_penalty}
+                    purpose={course.purpose}
                   />
                 </View>
               ))}

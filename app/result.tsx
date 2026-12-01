@@ -85,6 +85,7 @@ export default function Result() {
         <T style={{ fontSize: 15, fontWeight: "700" }}>코스 리포트</T>
         <EnvironmentPenalty
           value={course.summary.environment_penalty}
+          purpose={course.purpose}
         />
       </Panel>
       <DemoNote running />

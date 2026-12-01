@@ -4,9 +4,42 @@ import {
   courseExplanation,
   placeLabel,
   formatEnvironmentPenalty,
+  explainEnvironmentPenalty,
 } from "./presentation";
 import { makeMockCourse } from "../data/mock";
 import { STARTS } from "./catalog";
+
+describe("환경 패널티 한 줄 설명", () => {
+  it.each([
+    [0, "페이스 유지 조건에 잘 맞아요."],
+    [1 / 3 - 0.0001, "페이스 유지 조건에 잘 맞아요."],
+    [1 / 3, "페이스 유지 조건을 어느 정도 만족해요."],
+    [2 / 3 - 0.0001, "페이스 유지 조건을 어느 정도 만족해요."],
+    [2 / 3, "페이스 유지 조건과는 거리가 있는 편이에요."],
+    [1, "페이스 유지 조건과는 거리가 있는 편이에요."],
+  ])("%s의 구간을 반전하지 않고 설명한다", (value, expected) => {
+    expect(explainEnvironmentPenalty(value, "PACE")).toBe(expected);
+  });
+
+  it("목적마다 다른 선호를 설명하고 미측정을 낮은 패널티로 해석하지 않는다", () => {
+    expect(explainEnvironmentPenalty(0.1, "POWER")).toBe(
+      "경사 선호 조건에 잘 맞아요.",
+    );
+    expect(explainEnvironmentPenalty(0.1, "NIGHT")).toBe(
+      "가로등 근접 조건에 잘 맞아요.",
+    );
+    expect(explainEnvironmentPenalty(0.5, "GREEN")).toBe(
+      "녹지 선호 조건을 어느 정도 만족해요.",
+    );
+    expect(explainEnvironmentPenalty(null, "PACE")).toBe(
+      "비교할 환경 정보가 없어요.",
+    );
+    expect(explainEnvironmentPenalty(undefined, "POWER")).toBe(
+      "비교할 환경 정보가 없어요.",
+    );
+  });
+});
+
 describe("직접 입력 거리", () => {
   it("패널티를 반전하지 않고 표시하며 0과 미확인을 구분한다", () => {
     expect(formatEnvironmentPenalty(0)).toBe("0.000");

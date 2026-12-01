@@ -1,6 +1,7 @@
 import {
   haversine,
   type Course,
+  type Purpose,
   type RecommendationRequest,
 } from "./contracts";
 import { STARTS } from "./catalog";
@@ -10,6 +11,23 @@ export function formatEnvironmentPenalty(
 ): string {
   // 이전에 저장한 모의 기록은 새 필드가 없어도 결과 화면을 열 수 있다.
   return value == null ? "미확인" : value.toFixed(3);
+}
+
+export function explainEnvironmentPenalty(
+  value: number | null | undefined,
+  purpose: Purpose,
+): string {
+  if (value == null) return "비교할 환경 정보가 없어요.";
+  const preference = {
+    PACE: "페이스 유지",
+    POWER: "경사 선호",
+    NIGHT: "가로등 근접",
+    GREEN: "녹지 선호",
+  }[purpose];
+  // 0~1 범위를 세 구간으로 나눈 화면 설명이다. 실제 주행 난이도 등급이 아니다.
+  if (value < 1 / 3) return `${preference} 조건에 잘 맞아요.`;
+  if (value < 2 / 3) return `${preference} 조건을 어느 정도 만족해요.`;
+  return `${preference} 조건과는 거리가 있는 편이에요.`;
 }
 
 // 조건에 저장한 장소 이름. 이전 버전 저장값처럼 이름이 없으면 시연 장소 좌표로 찾는다.

@@ -86,6 +86,11 @@ test("목적 → 조건 → 추천 → 준비 → 모의 러닝 → 결과 저�
       .getByTestId("course-report")
       .getByText("환경 패널티 0.090", { exact: true }),
   ).toBeVisible();
+  await expect(
+    page
+      .getByTestId("course-report")
+      .getByText("페이스 유지 조건에 잘 맞아요.", { exact: true }),
+  ).toBeVisible();
   await page.screenshot({
     path: `test-results/${test.info().project.name}-result.png`,
     fullPage: true,

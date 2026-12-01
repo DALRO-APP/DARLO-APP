@@ -87,6 +87,7 @@ export default function CourseDetail() {
           <View style={{ gap: 8 }}>
             <EnvironmentPenalty
               value={course.summary.environment_penalty}
+              purpose={course.purpose}
             />
             <T style={{ fontSize: 14 }}>
               {course.start_label} →{" "}
