@@ -20,6 +20,7 @@ import type { Position } from "../domain/contracts";
 import { PURPOSES } from "../domain/catalog";
 import {
   fitTerrain,
+  powerTerrainPaths,
   terrain,
   terrainPoint,
   zoomTerrain,
@@ -33,6 +34,12 @@ import { RouteLineGroup } from "./RouteLineGroup";
 import { MapGestureSurface } from "./MapGestureSurface";
 
 const slopeColors = ["#637B6C", "#B4A474", "#CE9069", "#4C5854"];
+const powerColors = {
+  up: "#E87535",
+  down: "#FFCF9F",
+  base: PURPOSES.POWER.color,
+};
+const lampColor = "#FFD862";
 const labels: { name: string; position: Position }[] = [
   { name: "남 산", position: [126.9908, 37.5511] },
   { name: "용 산", position: [126.966, 37.536] },
@@ -62,6 +69,9 @@ export function TerrainRouteMap({
   } | null>(null);
   const mapHeight = Math.max(140, height - 82);
   const selected = courses.find((c) => c.id === selectedId) ?? courses[0];
+  const powerPaths = useMemo(() => powerTerrainPaths(selected), [selected]);
+  const lamps =
+    selected?.purpose === "NIGHT" ? selected.streetlight_positions : null;
   const selectedColor =
     selected && (selected.purpose === "POWER" || selected.purpose === "NIGHT")
       ? PURPOSES[selected.purpose].color
@@ -271,6 +281,41 @@ export function TerrainRouteMap({
                 </SvgText>
               );
             })}
+            {!!lamps?.length && (
+              <G
+                testID="night-streetlights"
+                accessibilityLabel="코스 20m 이내 등록 가로등"
+                pointerEvents="none"
+              >
+                {lamps.map((position) => {
+                  const [x, y] = terrainPoint(position);
+                  const radius = Math.max(
+                    stroke(6),
+                    20 / Math.cos((position[1] * Math.PI) / 180),
+                  );
+                  return (
+                    <G key={position.join(",")}>
+                      <Circle
+                        cx={x}
+                        cy={y}
+                        r={radius}
+                        fill={lampColor}
+                        fillOpacity={0.32}
+                        stroke={lampColor}
+                        strokeOpacity={0.85}
+                        strokeWidth={stroke(0.85)}
+                      />
+                      <Circle
+                        cx={x}
+                        cy={y}
+                        r={Math.min(radius / 2, stroke(1.6))}
+                        fill={lampColor}
+                      />
+                    </G>
+                  );
+                })}
+              </G>
+            )}
             {[...courses]
               .sort(
                 (a, b) =>
@@ -308,15 +353,45 @@ export function TerrainRouteMap({
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     />
-                    <Polyline
-                      points={points}
-                      fill="none"
-                      stroke={routeColor}
-                      strokeWidth={stroke(active ? 3.5 : 2)}
-                      opacity={active ? 1 : 0.65}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
+                    {active && powerPaths ? (
+                      <>
+                        {trail && (
+                          <Polyline
+                            points={linePoints(trail.travelled)}
+                            fill="none"
+                            stroke="#FFFFFF"
+                            strokeWidth={stroke(6)}
+                            strokeOpacity={0.65}
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        )}
+                        {(["base", "up", "down"] as const).map((key) =>
+                          powerPaths[key] ? (
+                            <Path
+                              key={key}
+                              testID={`power-terrain-${key}`}
+                              d={powerPaths[key]}
+                              fill="none"
+                              stroke={powerColors[key]}
+                              strokeWidth={stroke(3.5)}
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          ) : null,
+                        )}
+                      </>
+                    ) : (
+                      <Polyline
+                        points={points}
+                        fill="none"
+                        stroke={routeColor}
+                        strokeWidth={stroke(active ? 3.5 : 2)}
+                        opacity={active ? 1 : 0.65}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    )}
                   </RouteLineGroup>
                 );
               })}
@@ -353,14 +428,16 @@ export function TerrainRouteMap({
               )}
             {trail && (
               <>
-                <Polyline
-                  points={linePoints(trail.travelled)}
-                  fill="none"
-                  stroke="#FFFFFF"
-                  strokeWidth={stroke(4)}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
+                {!powerPaths && (
+                  <Polyline
+                    points={linePoints(trail.travelled)}
+                    fill="none"
+                    stroke="#FFFFFF"
+                    strokeWidth={stroke(4)}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                )}
                 <Circle
                   cx={terrainPoint(trail.position)[0]}
                   cy={terrainPoint(trail.position)[1]}
@@ -506,7 +583,36 @@ export function TerrainRouteMap({
           </Pressable>
         </View>
         <View pointerEvents="none" style={styles.slopeLegend}>
-          {layers.roads && layers.slope ? (
+          {powerPaths ? (
+            <>
+              <T style={{ fontSize: 9, color: "#8A9B88" }}>지형 기준</T>
+              {(
+                [
+                  ["오르막", powerColors.up],
+                  ["내리막", powerColors.down],
+                ] as const
+              ).map(([label, color]) => (
+                <View key={label} style={styles.legendItem}>
+                  <View
+                    style={{ width: 10, height: 2, backgroundColor: color }}
+                  />
+                  <T style={{ fontSize: 9, color: "#BAC7B4" }}>{label}</T>
+                </View>
+              ))}
+            </>
+          ) : lamps?.length ? (
+            <View style={styles.legendItem}>
+              <View
+                style={{
+                  width: 7,
+                  height: 7,
+                  borderRadius: 4,
+                  backgroundColor: lampColor,
+                }}
+              />
+              <T style={{ fontSize: 9, color: "#BAC7B4" }}>등록 가로등</T>
+            </View>
+          ) : layers.roads && layers.slope ? (
             <>
               <T style={{ fontSize: 9, color: "#8A9B88" }}>평균 지형 경사</T>
               {["<5%", "5–10%", "≥10%", "미측정"].map((label, i) => (

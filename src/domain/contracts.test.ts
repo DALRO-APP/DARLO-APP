@@ -19,6 +19,26 @@ const request = recommendationRequestSchema.parse({
   distance_tolerance_ratio: 0.1,
 });
 describe("데이터 경계와 회귀 경로 계약", () => {
+  it("지도 방향은 경로의 각 구간과 대응하며 가로등 위치는 경위도다", () => {
+    const course = makeMockCourse(request, "POWER");
+    const directions = course.geometry.coordinates
+      .slice(1)
+      .map((_, i) => (i === 0 ? "up" : null));
+    expect(
+      courseSchema.parse({ ...course, terrain_directions: directions })
+        .terrain_directions,
+    ).toEqual(directions);
+    expect(
+      courseSchema.safeParse({
+        ...course,
+        terrain_directions: directions.slice(1),
+      }).success,
+    ).toBe(false);
+    expect(
+      courseSchema.safeParse({ ...course, streetlight_positions: [[127, 95]] })
+        .success,
+    ).toBe(false);
+  });
   it("환경 패널티의 0·1·미측정과 구버전 점수를 구분한다", () => {
     const course = makeMockCourse(request, "PACE");
     for (const value of [0, 1, 0.047123, null]) {

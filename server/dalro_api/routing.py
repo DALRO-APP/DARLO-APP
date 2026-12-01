@@ -82,12 +82,13 @@ def pick(
     overlay: Overlay, candidates: list[Candidate], count: int, *, max_similarity: float = MAX_SIMILARITY,
 ) -> list[Candidate]:
     if overlay.graph.purpose in ("POWER", "NIGHT"):
-        # 해당 모드의 연결 도로망 평균을 추천 문턱으로 삼는다.
+        # 도로망 평균 이하를 우선한다. 해당 후보가 없으면 조건에 맞는 최저 패널티 코스 하나를 보여 준다.
         mean_penalty = overlay.graph.stats["mean_penalty"]
         scored = [(c, average_penalty(overlay, c)) for c in candidates]
-        eligible = [(c, penalty) for c, penalty in scored if penalty <= mean_penalty + 1e-12]
-        eligible.sort(key=lambda item: (item[1], item[0].overlap, abs(item[0].error), item[0].length))
-        ordered = [c for c, _ in eligible]
+        scored.sort(key=lambda item: (item[1], item[0].overlap, abs(item[0].error), item[0].length))
+        ordered = [c for c, penalty in scored if penalty <= mean_penalty + 1e-12]
+        if not ordered and scored:
+            return [scored[0][0]]
     else:
         ordered = sorted(candidates, key=lambda c: c.selection_cost)
     chosen: list[Candidate] = []

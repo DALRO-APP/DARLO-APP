@@ -99,9 +99,17 @@ class Course(BaseModel):
     segments: list[Segment] = Field(min_length=2)
     edge_ids: list[str]
     signal_positions: list[Position] | None = None
+    streetlight_positions: list[Position] | None = None
+    terrain_directions: list[Literal["up", "down", "level"] | None] | None = None
     data_version: str
     algorithm_version: str
     is_mock: bool
+
+    @model_validator(mode="after")
+    def _terrain_matches_geometry(self):
+        if self.terrain_directions is not None and len(self.terrain_directions) != len(self.geometry.coordinates) - 1:
+            raise ValueError("지형 방향 수가 경로 구간 수와 일치해야 합니다.")
+        return self
 
 
 class PlaceResult(BaseModel):

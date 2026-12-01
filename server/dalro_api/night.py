@@ -6,9 +6,18 @@
 
 import shapely
 
-ALGORITHM_VERSION = "night-lamp20-slope-stop-a3-v2"
+from .geo import to_lonlat
+
+ALGORITHM_VERSION = "night-lamp20-slope-stop-a3-v3"
 PROXIMITY_M = 20.0
 LIGHT_WEIGHT, SLOPE_WEIGHT, STOP_WEIGHT = 0.7, 0.2, 0.1
+
+
+def streetlight_positions(line, lights):
+    if lights is None:
+        return None
+    hits = lights.query(line, predicate="dwithin", distance=PROXIMITY_M)
+    return sorted(set(to_lonlat(shapely.get_coordinates(lights.geometries[hits]).tolist())))
 
 
 def proximity_ratio(xy, lights) -> float | None:

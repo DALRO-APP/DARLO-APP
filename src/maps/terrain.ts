@@ -1,4 +1,4 @@
-import type { Position } from "../domain/contracts";
+import type { Course, Position } from "../domain/contracts";
 import data from "../data/terrain-map.json";
 
 export const terrain = data;
@@ -11,6 +11,27 @@ export function terrainPoint([lon, lat]: Position): Position {
       radius * Math.log(Math.tan(Math.PI / 4 + (safeLat * Math.PI) / 360)),
   ];
 }
+
+export function powerTerrainPaths(course: Course | undefined) {
+  const directions = course?.terrain_directions;
+  if (
+    course?.purpose !== "POWER" ||
+    !directions?.some((value) => value !== null)
+  )
+    return null;
+
+  const projected = course.geometry.coordinates.map(terrainPoint);
+  const paths = { up: "", down: "", base: "" };
+  let previous: keyof typeof paths | undefined;
+  directions.forEach((direction, i) => {
+    const key = direction === "up" || direction === "down" ? direction : "base";
+    if (key !== previous) paths[key] += `M${projected[i]!.join(",")}`;
+    paths[key] += `L${projected[i + 1]!.join(",")}`;
+    previous = key;
+  });
+  return paths;
+}
+
 export type Camera = { x: number; y: number; width: number; height: number };
 export function fitTerrain(points: Position[], aspect: number): Camera {
   const projected = points.length

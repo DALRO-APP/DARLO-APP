@@ -28,6 +28,10 @@ def test_proximity_is_union_length_not_lamp_count_or_real_brightness():
     assert night.proximity_ratio([(0, 0), (100, 0), (0, 0)], lamps) == pytest.approx(.2)
     assert night.proximity_ratio([(100, 100), (200, 100)], lamps) == 0
     assert night.proximity_ratio([(0, 0), (100, 0)], None) is None
+    path = shapely.LineString([(0, 0), (100, 0)])
+    assert len(night.streetlight_positions(path, lamps)) == 1  # 중복 관리점은 하나로 그림
+    assert night.streetlight_positions(path, shapely.STRtree([shapely.Point(0, 21)])) == []
+    assert night.streetlight_positions(path, None) is None
     assert night.penalty(1, 0, 0) == 0
     assert night.penalty(0, 0, 0) == .7
     assert night.penalty(0, None, 1) == pytest.approx(1)

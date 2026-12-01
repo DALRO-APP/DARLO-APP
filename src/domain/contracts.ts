@@ -99,11 +99,27 @@ export const courseSchema = z
     edge_ids: z.array(z.string()),
     // 경로 2m 안 신호를 횡단보도·근접 묶음당 한 점으로 표시. 10m 시설 수와 구분한다.
     signal_positions: z.array(positionSchema).nullable().optional(),
+    streetlight_positions: z.array(positionSchema).nullable().optional(),
+    // i번째 값은 geometry의 i → i+1 구간에서 DEM 표고가 변하는 방향이다.
+    terrain_directions: z
+      .array(z.enum(["up", "down", "level"]).nullable())
+      .nullable()
+      .optional(),
     data_version: z.string(),
     algorithm_version: z.string(),
     is_mock: z.boolean(),
   })
   .superRefine((course, ctx) => {
+    if (
+      course.terrain_directions &&
+      course.terrain_directions.length !==
+        course.geometry.coordinates.length - 1
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["terrain_directions"],
+        message: "지형 방향 수가 경로 구간 수와 일치해야 합니다.",
+      });
     if (
       course.signal_positions &&
       course.summary.signal_count !== null &&

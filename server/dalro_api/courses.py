@@ -13,6 +13,7 @@ from .geo import Position, haversine, to_lonlat, to_xy
 from .graph import Overlay
 from .routing import Candidate, average_penalty
 from .power import ALGORITHM_VERSION as POWER_ALGORITHM_VERSION
+from .terrain_profile import load_dem, terrain_directions
 from . import night
 
 ALGORITHM_VERSION = "pace-cost-a3-v1"
@@ -296,4 +297,10 @@ def build_course(
     if not loop:
         course["end"] = list(lonlat[-1])
         course["end_label"] = end_label
+    if is_power and (dem := load_dem()) is not None:
+        course["terrain_directions"] = terrain_directions(xy, dem)
+    if is_night:
+        course["streetlight_positions"] = night.streetlight_positions(
+            shapely.LineString(xy), graph.facilities.get("streetlight"),
+        )
     return course

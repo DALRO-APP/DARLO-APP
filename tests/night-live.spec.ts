@@ -46,7 +46,7 @@ test("NIGHT 실추천 → 상세 복원 → 모의 완주 → 기록 저장", as
   for (const course of body.courses) {
     expect(course.purpose).toBe("NIGHT");
     expect(course.is_mock).toBe(false);
-    expect(course.algorithm_version).toBe("night-lamp20-slope-stop-a3-v2");
+    expect(course.algorithm_version).toBe("night-lamp20-slope-stop-a3-v3");
     expect(course.summary.elevation_gain_m).toBeNull();
     expect(course.summary.light_proximity_ratio).toBeGreaterThanOrEqual(0);
     expect(course.summary.light_proximity_ratio).toBeLessThanOrEqual(1);
@@ -61,6 +61,13 @@ test("NIGHT 실추천 → 상세 복원 → 모의 완주 → 기록 저장", as
   await expect(
     page.getByText("오늘의 NIGHT 코스", { exact: true }),
   ).toBeVisible();
+  expect(body.courses[0].streetlight_positions.length).toBeGreaterThan(0);
+  await expect(
+    page.getByTestId("night-streetlights").locator("circle"),
+  ).toHaveCount(body.courses[0].streetlight_positions.length * 2);
+  await expect(
+    page.getByText("가로등 근접 조건을 어느 정도 만족해요.", { exact: true }),
+  ).toHaveCount(0);
   await expect(
     page
       .getByText(
@@ -82,6 +89,9 @@ test("NIGHT 실추천 → 상세 복원 → 모의 완주 → 기록 저장", as
   await expect(page).toHaveURL(/night-loop-/);
   await page.reload();
   await expect(page.getByText("러닝 준비", { exact: true })).toBeVisible();
+  await expect(
+    page.getByTestId("night-streetlights").locator("circle"),
+  ).toHaveCount(body.courses[0].streetlight_positions.length * 2);
   await page.screenshot({
     path: `${assets}/${test.info().project.name}-detail.png`,
     fullPage: true,

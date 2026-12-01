@@ -2,8 +2,21 @@ import struct
 import zlib
 
 import numpy as np
+from pyproj import Transformer
 
 from dalro_api.map_assets import png_rgba, read_ascii_dem
+from dalro_api.terrain_profile import NODATA, TerrainDem, terrain_directions
+
+
+def test_dem_directions_follow_travel_and_keep_missing_cells_unknown():
+    # 높이가 동쪽으로 올라가는 5m 셀과 측정 밖의 구간.
+    grid = np.tile(np.arange(10, dtype=np.int16) * 10, (4, 1))
+    grid[:, 9] = NODATA
+    dem = TerrainDem(grid, Transformer.from_crs(5186, 5186, always_xy=True), 0, 0, 5, 5)
+    assert terrain_directions([(7.5, 8), (37.5, 8)], dem) == ["up"]
+    assert terrain_directions([(37.5, 8), (7.5, 8)], dem) == ["down"]
+    assert terrain_directions([(7.5, 8), (7.5, 13)], dem) == ["level"]
+    assert terrain_directions([(7.5, 8), (47.5, 8)], dem) == [None]
 
 
 def test_dem_keeps_north_to_south_rows_and_nodata(tmp_path):

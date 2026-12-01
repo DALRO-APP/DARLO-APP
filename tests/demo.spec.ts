@@ -90,7 +90,7 @@ test("목적 → 조건 → 추천 → 준비 → 모의 러닝 → 결과 저�
     page
       .getByTestId("course-report")
       .getByText("페이스 유지 조건에 잘 맞아요.", { exact: true }),
-  ).toBeVisible();
+  ).toHaveCount(0);
   await page.screenshot({
     path: `test-results/${test.info().project.name}-result.png`,
     fullPage: true,

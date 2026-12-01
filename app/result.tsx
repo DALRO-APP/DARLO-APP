@@ -83,10 +83,7 @@ export default function Result() {
       </T>
       <Panel testID="course-report" style={{ padding: 22, gap: 12 }}>
         <T style={{ fontSize: 15, fontWeight: "700" }}>코스 리포트</T>
-        <EnvironmentPenalty
-          value={course.summary.environment_penalty}
-          purpose={course.purpose}
-        />
+        <EnvironmentPenalty value={course.summary.environment_penalty} />
       </Panel>
       <DemoNote running />
       <Button

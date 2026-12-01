@@ -90,18 +90,30 @@ def test_power_api_metadata_persistence_and_missing_metrics(client, route_type):
         assert saved.status_code == 200 and saved.json() == course
 
 
-def test_power_returns_empty_when_connected_routes_fail_preference_cutoff(client):
-    # 해당 지역의 경사 선호 패널티가 추천 기준보다 높은 경우다.
+@pytest.mark.parametrize('route_type', ['loop', 'straight'])
+def test_power_returns_best_route_when_all_candidates_exceed_mean(client, route_type):
     graph = client.app.state.service.graphs['POWER']
+    request = loop_request(purpose='POWER', route_type=route_type)
+    if route_type == 'straight':
+        request.update(end=[ORIGIN[0] + 0.004, ORIGIN[1] + 0.003], target_distance_m=None)
+    graph.stats['mean_penalty'] = 1.0
+    preferred = client.post('/v1/courses/recommendations', json=request)
+    assert preferred.status_code == 200
+    best = preferred.json()['courses'][0]
+    assert best['summary']['environment_penalty'] > 0.5
+
     graph.stats['mean_penalty'] = 0.5
-    for request in [
-        loop_request(purpose='POWER'),
-        loop_request(purpose='POWER', route_type='straight', target_distance_m=None,
-                     end=[ORIGIN[0] + 0.004, ORIGIN[1] + 0.003]),
-    ]:
-        response = client.post('/v1/courses/recommendations', json=request)
-        assert response.status_code == 200
-        assert response.json()['courses'] == []
+    fallback = client.post('/v1/courses/recommendations', json=request)
+    assert fallback.status_code == 200
+    assert fallback.json()['courses'] == [best]
+
+
+def test_power_returns_empty_when_no_loop_fits_distance(client):
+    response = client.post('/v1/courses/recommendations', json=loop_request(
+        purpose='POWER', target_distance_m=20000,
+    ))
+    assert response.status_code == 200
+    assert response.json()['courses'] == []
 
 
 def test_power_has_no_snap_target_when_all_slopes_are_unknown(client):

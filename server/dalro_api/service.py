@@ -12,6 +12,8 @@ from .models import RecommendationLog, StoredCourse
 from .routing import loop_candidates, straight_candidates
 from .schemas import Course, LoopRequest, StraightRequest
 from .quality_review import course_needs_refresh
+from .night import streetlight_positions
+from .terrain_profile import load_dem, terrain_directions
 
 
 class UnsupportedPurpose(Exception):
@@ -113,8 +115,13 @@ class RecommendationService:
                 return None
             # 이전 저장 코스도 같은 도로망 버전이면 위치 정보를 덧붙여 응답한다.
             if course["data_version"] == self.graph.version:
-                route = shapely.LineString(to_xy(course["geometry"]["coordinates"]))
+                xy = to_xy(course["geometry"]["coordinates"])
+                route = shapely.LineString(xy)
                 course["signal_positions"] = signal_positions(self.graph, route)
+                if course["purpose"] == "NIGHT" and "streetlight_positions" not in course:
+                    course["streetlight_positions"] = streetlight_positions(route, self.graph.facilities.get("streetlight"))
+                if course["purpose"] == "POWER" and "terrain_directions" not in course and (dem := load_dem()) is not None:
+                    course["terrain_directions"] = terrain_directions(xy, dem)
             parsed = Course.model_validate(course)
             return parsed.model_dump(mode="json", exclude_unset=True) | {
                 "summary": parsed.summary.model_dump(mode="json")

@@ -38,13 +38,15 @@ test("POWER 실추천 → 상세 복원 → 모의 완주 → 기록 저장", as
   for (const course of body.courses) {
     expect(course.purpose).toBe("POWER");
     expect(course.is_mock).toBe(false);
-    expect(course.algorithm_version).toBe("power-terrain-signal-a3-v2");
+    expect(course.algorithm_version).toBe("power-terrain-signal-a3-v3");
     expect(course.summary.elevation_gain_m).toBeNull();
     expect(Math.abs(course.summary.distance_m - 5000)).toBeLessThanOrEqual(500);
   }
   await expect(
     page.getByText("오늘의 POWER 코스", { exact: true }),
   ).toBeVisible();
+  await expect(page.getByTestId("power-terrain-up")).toBeVisible();
+  await expect(page.getByTestId("power-terrain-down")).toBeVisible();
   await expect(
     page
       .getByText(
@@ -66,6 +68,8 @@ test("POWER 실추천 → 상세 복원 → 모의 완주 → 기록 저장", as
   await expect(page).toHaveURL(/power-loop-/);
   await page.reload();
   await expect(page.getByText("러닝 준비", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("power-terrain-up")).toBeVisible();
+  await expect(page.getByTestId("power-terrain-down")).toBeVisible();
   await page.screenshot({
     path: `${assets}/${test.info().project.name}-detail.png`,
     fullPage: true,
