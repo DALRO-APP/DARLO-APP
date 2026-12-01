@@ -29,7 +29,7 @@ export const PURPOSES: Record<
     short: "POWER",
     description: "지형 경사가 있는 길을 선호해요",
     icon: "trending-up",
-    color: "#FF7A1A",
+    color: "#F2A15F",
   },
   NIGHT: {
     label: "야간 러닝",
