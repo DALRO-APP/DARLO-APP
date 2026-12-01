@@ -81,7 +81,11 @@ export default function Recommendations() {
         <>
           <Status
             title="조건에 맞는 코스가 없어요"
-            message="출발지나 목표 거리를 바꿔 주세요."
+            message={
+              request.route_type === "straight"
+                ? "출발지나 목적지를 바꿔 주세요."
+                : "출발지나 목표 거리를 바꿔 주세요."
+            }
           />
           <Button
             label="조건 다시 설정하기"

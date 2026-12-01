@@ -11,7 +11,7 @@ from .config import (
 )
 from .geo import Position, haversine, to_lonlat, to_xy
 from .graph import Overlay
-from .routing import Candidate
+from .routing import Candidate, average_penalty
 from .power import ALGORITHM_VERSION as POWER_ALGORITHM_VERSION
 from . import night
 
@@ -143,7 +143,7 @@ def build_course(
     slope = (
         sum(e.slope_pct * e.length for e in measured) / sum(e.length for e in measured) if measured else None
     )
-    penalty = sum(e.penalty * e.length for e in edges) / candidate.length
+    penalty = average_penalty(overlay, candidate)
     stops = None if signals is None or crossings is None else signals + crossings
     stops_per_km = None if stops is None else stops / (candidate.length / 1000)
     stats = graph.stats

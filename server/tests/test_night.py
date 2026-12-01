@@ -79,6 +79,9 @@ def test_night_api_real_metadata_coverage_and_saved_detail(client, route_type):
     assert response.status_code == 200
     courses = response.json()['courses']
     assert courses
+    penalties = [course['summary']['environment_penalty'] for course in courses]
+    assert penalties == sorted(penalties)
+    assert penalties[-1] <= client.app.state.service.graphs['NIGHT'].stats['mean_penalty']
     for c in courses:
         assert c['purpose'] == 'NIGHT' and c['is_mock'] is False
         assert c['id'].startswith('night-'+route_type+'-')

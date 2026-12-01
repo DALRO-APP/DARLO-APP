@@ -8,7 +8,7 @@
 
 from .config import POWER_SIGNAL_WEIGHT, POWER_SLOPE_WEIGHT
 
-ALGORITHM_VERSION = "power-terrain-signal-a3-v1"
+ALGORITHM_VERSION = "power-terrain-signal-a3-v2"
 
 
 def penalty(signal_norm: float, slope_norm: float | None) -> float:

@@ -15,11 +15,18 @@ describe("환경 패널티 한 줄 설명", () => {
     [1 / 3 - 0.0001, "페이스 유지 조건에 잘 맞아요."],
     [1 / 3, "페이스 유지 조건을 어느 정도 만족해요."],
     [2 / 3 - 0.0001, "페이스 유지 조건을 어느 정도 만족해요."],
-    [2 / 3, "페이스 유지 조건과는 거리가 있는 편이에요."],
-    [1, "페이스 유지 조건과는 거리가 있는 편이에요."],
+    [2 / 3, null],
+    [1, null],
   ])("%s의 구간을 반전하지 않고 설명한다", (value, expected) => {
     expect(explainEnvironmentPenalty(value, "PACE")).toBe(expected);
   });
+
+  it.each(["PACE", "POWER", "NIGHT", "GREEN"] as const)(
+    "%s의 높은 수치를 부적합 문구로 단정하지 않는다",
+    (purpose) => {
+      expect(explainEnvironmentPenalty(0.8, purpose)).toBeNull();
+    },
+  );
 
   it("목적마다 다른 선호를 설명하고 미측정을 낮은 패널티로 해석하지 않는다", () => {
     expect(explainEnvironmentPenalty(0.1, "POWER")).toBe(

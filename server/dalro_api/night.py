@@ -6,7 +6,7 @@
 
 import shapely
 
-ALGORITHM_VERSION = "night-lamp20-slope-stop-a3-v1"
+ALGORITHM_VERSION = "night-lamp20-slope-stop-a3-v2"
 PROXIMITY_M = 20.0
 LIGHT_WEIGHT, SLOPE_WEIGHT, STOP_WEIGHT = 0.7, 0.2, 0.1
 

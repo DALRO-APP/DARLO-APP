@@ -1,6 +1,6 @@
-"""선택 목적(PACE/POWER)의 비용으로 루프·편도 후보를 만든다.
+"""선택 목적(PACE/POWER/NIGHT)의 비용으로 루프·편도 후보를 만든다.
 
-루프: 출발점 S에서 방위 θ, θ+60° 방향 반경 r 지점 근처 노드 A·B를 경유점으로
+루프: 출발점 S에서 두 방위의 반경 r 지점 근처 노드 A·B를 경유점으로
 S→A→B→S를 선택 목적 비용 최단경로로 잇는다. 앞 구간에서 쓴 도로는 비용을 높여
 같은 길로 되돌아오는 것을 줄이고, r을 실제 길이에 맞춰 보정해 목표 거리에 맞춘다.
 편도: S→E 최단경로와 앞 경로 도로에 비용을 높인 대안 경로.
@@ -9,6 +9,7 @@ S→A→B→S를 선택 목적 비용 최단경로로 잇는다. 앞 구간에�
 import math
 from dataclasses import dataclass
 
+from .config import PACE_ALPHA
 from .graph import Overlay, Step
 
 REUSE_FACTOR = 4.0
@@ -19,6 +20,9 @@ OVERLAP_WEIGHT = 1.0
 DISTANCE_WEIGHT = 0.5
 MAX_SIMILARITY = 0.5
 STRAIGHT_MAX_DETOUR = 1.5
+PREFERENCE_BEARINGS = range(0, 360, 10)
+PREFERENCE_TURNS = (60, 90, 120)
+PREFERENCE_ALPHAS = (PACE_ALPHA, 9.0)
 
 
 @dataclass
@@ -69,10 +73,26 @@ def similarity(overlay: Overlay, a: Candidate, b: Candidate) -> float:
     return shared / max(1e-9, min(sum(la.values()), sum(lb.values())))
 
 
-def pick(overlay: Overlay, candidates: list[Candidate], count: int) -> list[Candidate]:
+def average_penalty(overlay: Overlay, candidate: Candidate) -> float:
+    """응답에 표시하는 반올림 전 길이 가중 평균. 탐색용 α·재사용 배율과 무관하다."""
+    return sum(overlay.edge(e).length * overlay.edge(e).penalty for e, _ in candidate.steps) / candidate.length
+
+
+def pick(
+    overlay: Overlay, candidates: list[Candidate], count: int, *, max_similarity: float = MAX_SIMILARITY,
+) -> list[Candidate]:
+    if overlay.graph.purpose in ("POWER", "NIGHT"):
+        # 해당 모드의 연결 도로망 평균을 추천 문턱으로 삼는다.
+        mean_penalty = overlay.graph.stats["mean_penalty"]
+        scored = [(c, average_penalty(overlay, c)) for c in candidates]
+        eligible = [(c, penalty) for c, penalty in scored if penalty <= mean_penalty + 1e-12]
+        eligible.sort(key=lambda item: (item[1], item[0].overlap, abs(item[0].error), item[0].length))
+        ordered = [c for c, _ in eligible]
+    else:
+        ordered = sorted(candidates, key=lambda c: c.selection_cost)
     chosen: list[Candidate] = []
-    for candidate in sorted(candidates, key=lambda c: c.selection_cost):
-        if all(similarity(overlay, candidate, other) <= MAX_SIMILARITY for other in chosen):
+    for candidate in ordered:
+        if all(similarity(overlay, candidate, other) <= max_similarity for other in chosen):
             chosen.append(candidate)
         if len(chosen) == count:
             break
@@ -87,14 +107,34 @@ def _penalized(steps: list[Step], weights: dict[int, float]) -> dict[int, float]
 
 
 def loop_candidates(overlay: Overlay, start: int, target_m: float, tolerance: float, count: int = 3):
-    sx, sy = overlay.xy(start)
-    tree_dist, tree_parent = overlay.search(start, None)
+    preference = overlay.graph.purpose in ("POWER", "NIGHT")
+    alphas = PREFERENCE_ALPHAS if preference else (PACE_ALPHA,)
+    turns = PREFERENCE_TURNS if preference else (60,)
+    bearings = PREFERENCE_BEARINGS if preference else BEARINGS
     candidates: list[Candidate] = []
-    for bearing in BEARINGS:
-        radius = target_m / (3 * CIRCUITY)
+    for alpha in alphas:
+        tree_dist, tree_parent = overlay.search(start, None, alpha=alpha)
+        for turn in turns:
+            candidates.extend(_loop_pool(
+                overlay, start, target_m, tolerance, tree_dist, tree_parent,
+                bearings=bearings, turn=turn, alpha=alpha,
+            ))
+    return pick(overlay, candidates, count)
+
+
+def _loop_pool(
+    overlay: Overlay, start: int, target_m: float, tolerance: float,
+    tree_dist: dict[int, float], tree_parent: dict[int, tuple[int, int]],
+    *, bearings: range, turn: float, alpha: float,
+) -> list[Candidate]:
+    sx, sy = overlay.xy(start)
+    initial_radius = target_m / ((2 + 2 * math.sin(math.radians(turn / 2))) * CIRCUITY)
+    candidates: list[Candidate] = []
+    for bearing in bearings:
+        radius = initial_radius
         for _ in range(4):
             waypoints = []
-            for angle in (bearing, bearing + 60):
+            for angle in (bearing, bearing + turn):
                 rad = math.radians(angle)
                 waypoints.append(overlay.nearest_node((sx + radius * math.sin(rad), sy + radius * math.cos(rad))))
             a, b = waypoints
@@ -102,12 +142,12 @@ def loop_candidates(overlay: Overlay, start: int, target_m: float, tolerance: fl
                 break
             leg1 = overlay.path(tree_parent, start, a)
             weights = _penalized(leg1, {})
-            _, parent = overlay.search(a, b, weights)
+            _, parent = overlay.search(a, b, weights, alpha=alpha)
             leg2 = overlay.path(parent, a, b)
             if leg2 is None:
                 break
             weights = _penalized(leg2, weights)
-            _, parent = overlay.search(b, start, weights)
+            _, parent = overlay.search(b, start, weights, alpha=alpha)
             leg3 = overlay.path(parent, b, start)
             if leg3 is None:
                 break
@@ -117,10 +157,12 @@ def loop_candidates(overlay: Overlay, start: int, target_m: float, tolerance: fl
                     candidates.append(candidate)
                 break
             radius *= min(2.0, max(0.5, target_m / candidate.length))
-    return pick(overlay, candidates, count)
+    return candidates
 
 
 def straight_candidates(overlay: Overlay, start: int, end: int, count: int = 3):
+    if overlay.graph.purpose in ("POWER", "NIGHT"):
+        return _preference_straight_candidates(overlay, start, end, count)
     candidates: list[Candidate] = []
     weights: dict[int, float] = {}
     for _ in range(count + 2):
@@ -141,3 +183,27 @@ def straight_candidates(overlay: Overlay, start: int, end: int, count: int = 3):
         if len(chosen) == count:
             break
     return chosen
+
+
+def _preference_straight_candidates(overlay: Overlay, start: int, end: int, count: int) -> list[Candidate]:
+    # 실제 최단 거리로 우회 상한을 고정한다. 탐색 가중치에 따라 상한을 늘리지 않는다.
+    _, parent = overlay.search(start, end, alpha=0)
+    steps = overlay.path(parent, start, end)
+    if not steps:
+        return []
+    shortest = measure(overlay, steps, None)
+    limit = shortest.length * STRAIGHT_MAX_DETOUR
+    candidates = [shortest]
+    for alpha in PREFERENCE_ALPHAS:
+        weights: dict[int, float] = {}
+        for _ in range(count + 2):
+            _, parent = overlay.search(start, end, weights, alpha=alpha)
+            steps = overlay.path(parent, start, end)
+            if not steps:
+                break
+            candidate = measure(overlay, steps, None)
+            if candidate.length <= limit + 1e-6 and candidate.overlap <= MAX_OVERLAP:
+                candidates.append(candidate)
+            # 한 대안이 길이를 넘더라도 다른 탐색의 짧은 후보를 놓치지 않는다.
+            weights = _penalized(steps, weights)
+    return pick(overlay, candidates, count, max_similarity=0.8)

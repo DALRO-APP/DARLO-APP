@@ -16,7 +16,7 @@ export function formatEnvironmentPenalty(
 export function explainEnvironmentPenalty(
   value: number | null | undefined,
   purpose: Purpose,
-): string {
+): string | null {
   if (value == null) return "비교할 환경 정보가 없어요.";
   const preference = {
     PACE: "페이스 유지",
@@ -24,10 +24,10 @@ export function explainEnvironmentPenalty(
     NIGHT: "가로등 근접",
     GREEN: "녹지 선호",
   }[purpose];
-  // 0~1 범위를 세 구간으로 나눈 화면 설명이다. 실제 주행 난이도 등급이 아니다.
+  // 높은 절대값만으로 선호와 거리가 있다고 단정하지 않는다.
   if (value < 1 / 3) return `${preference} 조건에 잘 맞아요.`;
   if (value < 2 / 3) return `${preference} 조건을 어느 정도 만족해요.`;
-  return `${preference} 조건과는 거리가 있는 편이에요.`;
+  return null;
 }
 
 // 조건에 저장한 장소 이름. 이전 버전 저장값처럼 이름이 없으면 시연 장소 좌표로 찾는다.

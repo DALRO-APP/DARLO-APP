@@ -76,6 +76,9 @@ def test_power_api_metadata_persistence_and_missing_metrics(client, route_type):
     assert response.status_code == 200
     courses = response.json()['courses']
     assert courses
+    penalties = [course['summary']['environment_penalty'] for course in courses]
+    assert penalties == sorted(penalties)
+    assert penalties[-1] <= client.app.state.service.graphs['POWER'].stats['mean_penalty']
     for course in courses:
         assert course['purpose'] == 'POWER' and course['is_mock'] is False
         assert course['id'].startswith(f'power-{route_type}-')
@@ -85,6 +88,20 @@ def test_power_api_metadata_persistence_and_missing_metrics(client, route_type):
         assert not any(r['code'] == 'flat' for r in course['reasons'])
         saved = client.get('/v1/courses/' + course['id'])
         assert saved.status_code == 200 and saved.json() == course
+
+
+def test_power_returns_empty_when_connected_routes_fail_preference_cutoff(client):
+    # 해당 지역의 경사 선호 패널티가 추천 기준보다 높은 경우다.
+    graph = client.app.state.service.graphs['POWER']
+    graph.stats['mean_penalty'] = 0.5
+    for request in [
+        loop_request(purpose='POWER'),
+        loop_request(purpose='POWER', route_type='straight', target_distance_m=None,
+                     end=[ORIGIN[0] + 0.004, ORIGIN[1] + 0.003]),
+    ]:
+        response = client.post('/v1/courses/recommendations', json=request)
+        assert response.status_code == 200
+        assert response.json()['courses'] == []
 
 
 def test_power_has_no_snap_target_when_all_slopes_are_unknown(client):

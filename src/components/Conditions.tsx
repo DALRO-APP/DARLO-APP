@@ -226,7 +226,7 @@ export function Conditions({ onRecommend }: { onRecommend: () => void }) {
               </>
             ) : (
               <>
-                <T style={{ fontSize: 14 }}>연결 가능한 코스가 없어요</T>
+                <T style={{ fontSize: 14 }}>조건에 맞는 코스가 없어요</T>
                 <T muted style={{ fontSize: 12 }}>
                   출발지나 목적지를 바꿔 주세요.
                 </T>

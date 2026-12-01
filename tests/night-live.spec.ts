@@ -46,7 +46,7 @@ test("NIGHT 실추천 → 상세 복원 → 모의 완주 → 기록 저장", as
   for (const course of body.courses) {
     expect(course.purpose).toBe("NIGHT");
     expect(course.is_mock).toBe(false);
-    expect(course.algorithm_version).toBe("night-lamp20-slope-stop-a3-v1");
+    expect(course.algorithm_version).toBe("night-lamp20-slope-stop-a3-v2");
     expect(course.summary.elevation_gain_m).toBeNull();
     expect(course.summary.light_proximity_ratio).toBeGreaterThanOrEqual(0);
     expect(course.summary.light_proximity_ratio).toBeLessThanOrEqual(1);

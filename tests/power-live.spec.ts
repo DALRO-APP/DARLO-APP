@@ -38,7 +38,7 @@ test("POWER 실추천 → 상세 복원 → 모의 완주 → 기록 저장", as
   for (const course of body.courses) {
     expect(course.purpose).toBe("POWER");
     expect(course.is_mock).toBe(false);
-    expect(course.algorithm_version).toBe("power-terrain-signal-a3-v1");
+    expect(course.algorithm_version).toBe("power-terrain-signal-a3-v2");
     expect(course.summary.elevation_gain_m).toBeNull();
     expect(Math.abs(course.summary.distance_m - 5000)).toBeLessThanOrEqual(500);
   }
