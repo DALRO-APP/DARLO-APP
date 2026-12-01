@@ -64,7 +64,7 @@ describe("PACE·POWER 베타 선택", () => {
       expect(usePreferences.getState().request.purpose).toBe("PACE");
     }
   });
-  it("저장된 POWER 조건·시간대·즐겨찾기를 복원한다", async () => {
+  it("저장된 POWER의 야간 선택을 주간으로 정리하고 조건·즐겨찾기를 복원한다", async () => {
     const request = {
       ...usePreferences.getState().request,
       purpose: "POWER",
@@ -77,7 +77,10 @@ describe("PACE·POWER 베타 선택", () => {
       }),
     );
     await usePreferences.persist.rehydrate();
-    expect(usePreferences.getState().request).toEqual(request);
+    expect(usePreferences.getState().request).toEqual({
+      ...request,
+      time_of_day: "day",
+    });
     expect(usePreferences.getState().favorites).toEqual(["saved-power-course"]);
   });
   it("저장된 NIGHT 조건·시간대·즐겨찾기를 복원한다", async () => {
@@ -109,4 +112,15 @@ it("NIGHT 선택과 시간대 변경·설정 복원에서도 야간을 유지한
   });
   usePreferences.getState().update({ time_of_day: "day" });
   expect(usePreferences.getState().request.time_of_day).toBe("night");
+});
+
+it("NIGHT에서 다른 목적으로 바꾸면 주간으로 전환하고 숨은 야간 선택을 남기지 않는다", () => {
+  for (const purpose of ["PACE", "POWER", "GREEN"] as const) {
+    usePreferences.getState().update({ purpose: "NIGHT" });
+    usePreferences.getState().update({ purpose, time_of_day: "night" });
+    expect(usePreferences.getState().request).toMatchObject({
+      purpose: purpose === "GREEN" ? "PACE" : purpose,
+      time_of_day: "day",
+    });
+  }
 });

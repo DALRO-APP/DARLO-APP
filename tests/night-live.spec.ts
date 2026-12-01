@@ -26,9 +26,9 @@ test("NIGHT 실추천 → 상세 복원 → 모의 완주 → 기록 저장", as
   await page.getByRole("button", { name: "5km", exact: true }).click();
   await page.reload();
   await expect(page.getByText("NIGHT · Loop", { exact: true })).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "주간", exact: true }),
-  ).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^(주간|야간)$/ })).toHaveCount(
+    0,
+  );
   await page.screenshot({
     path: `${assets}/${test.info().project.name}-settings.png`,
     fullPage: true,

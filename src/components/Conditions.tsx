@@ -326,30 +326,6 @@ export function Conditions({ onRecommend }: { onRecommend: () => void }) {
           )}
         </View>
       )}
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 12,
-        }}
-      >
-        <T style={{ fontSize: 14, fontWeight: "700" }}>달리는 시간대</T>
-        <View style={{ flexDirection: "row", gap: 8 }}>
-          {(request.purpose === "NIGHT"
-            ? (["night"] as const)
-            : (["day", "night"] as const)
-          ).map((time) => (
-            <Chip
-              key={time}
-              label={time === "day" ? "주간" : "야간"}
-              icon={time === "day" ? "sunny-outline" : "moon-outline"}
-              selected={request.time_of_day === time}
-              onPress={() => update({ time_of_day: time })}
-            />
-          ))}
-        </View>
-      </View>
       <T muted style={{ fontSize: 11, lineHeight: 18 }}>
         장소를 검색해 고를 수 있어요 · 베타 버전은 서울 용산구 안에서만
         추천해요.

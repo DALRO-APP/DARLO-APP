@@ -22,10 +22,9 @@ test("목적 → 조건 → 추천 → 준비 → 모의 러닝 → 결과 저�
   ).toBeVisible();
   await page.getByRole("button", { name: "Loop 선택", exact: true }).click();
   await expect(page.getByText("PACE · Loop", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "야간", exact: true }).click();
-  await expect(
-    page.getByRole("button", { name: "야간", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: /^(주간|야간)$/ })).toHaveCount(
+    0,
+  );
   await page.getByRole("button", { name: "3km", exact: true }).click();
   await page.getByRole("button", { name: "출발지 선택", exact: true }).click();
   await page.getByRole("button", { name: "용산가족공원", exact: true }).click();

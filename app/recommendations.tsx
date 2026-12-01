@@ -51,7 +51,7 @@ export default function Recommendations() {
             {request.target_distance_m === null
               ? "거리 자동"
               : `${request.target_distance_m / 1000}km`}{" "}
-            · {request.time_of_day === "night" ? "야간" : "주간"} ·{" "}
+            ·{" "}
             {request.route_type === "straight"
               ? "목적지까지 달리기"
               : "출발지로 돌아오기"}

@@ -34,7 +34,7 @@ export const usePreferences = create<Preferences>()(
             time_of_day:
               (patch.purpose ?? state.request.purpose) === "NIGHT"
                 ? "night"
-                : (patch.time_of_day ?? state.request.time_of_day),
+                : "day",
             purpose: isAvailablePurpose(patch.purpose ?? state.request.purpose)
               ? (patch.purpose ?? state.request.purpose)
               : "PACE",
@@ -59,10 +59,7 @@ export const usePreferences = create<Preferences>()(
             saved?.request?.purpose && isAvailablePurpose(saved.request.purpose)
               ? saved.request.purpose
               : "PACE",
-          time_of_day:
-            saved?.request?.purpose === "NIGHT"
-              ? "night"
-              : (saved?.request?.time_of_day ?? current.request.time_of_day),
+          time_of_day: saved?.request?.purpose === "NIGHT" ? "night" : "day",
         });
         return {
           ...current,
